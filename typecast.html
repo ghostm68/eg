@@ -450,6 +450,36 @@ inputs.forEach(el => el.addEventListener('input', () => {
 
 syncSize(); // Init
 
+// --- Receive handoff from Propellerheads ---
+function importIncomingScript() {
+  const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const queryParams = new URLSearchParams(window.location.search);
+  const incoming = hashParams.get('script') || queryParams.get('script') || queryParams.get('text');
+
+  if (incoming && incoming.trim()) {
+    editor.value = incoming;
+    drawPreview();
+    status.textContent = 'Imported from Propellerheads';
+    // Tidy up the URL bar after importing
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    return;
+  }
+
+  // Fallback if the exported script was very large
+  if (hashParams.get('clipboard') === '1') {
+    status.textContent = 'Script copied — press Ctrl+V in Script box';
+    editor.focus();
+    editor.select();
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
+
+importIncomingScript();
+window.addEventListener('hashchange', importIncomingScript);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(drawPreview);
+}  
+
 // --- Core Rendering Logic ---
 async function renderVideo() {
   if (isRendering) return;
