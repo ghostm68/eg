@@ -1211,6 +1211,39 @@ Turn the crescent moon to change the hand of the letters.</div>
                 setTimeout(loadSynonymsFromSelection, 20);
             }
         });
+        // --- INCOMING DISPATCH RECEIVER (ACID PEN / EXTERNAL) ---
+        function hydrateIncomingDispatch() {
+            const rawHash = window.location.hash || '';
+            if (!rawHash || rawHash.length < 2) return;
+
+            const match = rawHash.match(/^#(?:script|text|draft)=([\s\S]+)$/);
+            if (match) {
+                try {
+                    const incoming = decodeURIComponent(match[1]).trim();
+                    if (incoming) {
+                        editor.innerText = incoming;
+                        updateStats();
+                        saveHistory();
+                        notify("Incoming dispatch loaded into manuscript.");
+                        // Use window.history (avoids shadowing by local `let history = []`)
+                        if (window.history && window.history.replaceState) {
+                            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Dispatch decode error:", e);
+                }
+            } else if (rawHash === '#clipboard=1') {
+                editor.focus();
+                notify("Large dispatch on clipboard — press Ctrl/Cmd+V to paste.");
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+            }
+        }
+
+        window.addEventListener('hashchange', hydrateIncomingDispatch);
+        hydrateIncomingDispatch();
 
         // Live word-count while typing inside the Zen popup
         zenPaper.addEventListener('input', () => {
