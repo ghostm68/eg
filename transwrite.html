@@ -23,6 +23,7 @@
     --menu-fg: #004b96;
     --border-col: #000000;
     --scroll-thumb: #ffffff;
+    --loader-fg: #000000;
   }
   body.theme-crimson {
     --bg-main: #6e0509;
@@ -36,6 +37,7 @@
     --menu-bg: #180608;
     --menu-fg: #ff9aa4;
     --scroll-thumb: #ff9aa4;
+    --loader-fg: #fdf3f3;
   }
   @media (pointer: fine) {
     body {
@@ -126,6 +128,43 @@
     min-height: 28px; background: var(--status-bg); color: var(--status-fg);
     border-top: 2px solid var(--border-col); display: flex; align-items: center; justify-content: space-between;
     padding: 3px 8px; font-weight: bold; font-size: 12px; user-select: none; gap: 8px; flex-shrink: 0;
+  }
+  :root { --loader-fg: #000000; }
+  body.theme-crimson { --loader-fg: #fdf3f3; }
+
+  .session-meter {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: bold; color: var(--loader-fg);
+    flex-shrink: 0;
+  }
+  .meter-track {
+    width: 64px; height: 11px;
+    border: 1px solid var(--loader-fg);
+    padding: 1px; position: relative; overflow: hidden;
+    background: transparent;
+  }
+  .meter-fill {
+    height: 100%; width: 0%;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--loader-fg) 0px, var(--loader-fg) 4px,
+      transparent 4px, transparent 6px
+    );
+    transition: width 0.6s linear;
+  }
+  .meter-track.pulse .meter-fill {
+    animation: meterSweep 1.6s linear infinite;
+  }
+  .meter-track.flash {
+    background: var(--loader-fg);
+  }
+  @keyframes meterSweep {
+    0% { opacity: 0.75; }
+    50% { opacity: 1; }
+    100% { opacity: 0.75; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .meter-track.pulse .meter-fill { animation: none; }
   }
   .status-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .mini-btn {
@@ -343,6 +382,12 @@
 
   <footer class="status-bar" aria-live="polite">
     <span id="status-left">1 / 1 (rows / cols) · 100%</span>
+    <div class="session-meter" id="session-meter" title="Active session time">
+      <div class="meter-track pulse" id="meter-track">
+        <div class="meter-fill" id="meter-fill"></div>
+      </div>
+      <span id="meter-time">00:00</span>
+    </div>
     <div class="status-right">
       <span id="margin-badge">FULL</span>
       <span id="lex-badge">LEX: ready</span>
@@ -566,7 +611,32 @@
       clearTimeout(draftTimer);
       draftTimer = setTimeout(() => safeStorage.set('transwrite_draft', editor.innerHTML), 250);
     }
+// Session Time Loader (pauses when tab is hidden)
+    let sessionSecs = 0;
+    const meterFill = document.getElementById('meter-fill');
+    const meterTime = document.getElementById('meter-time');
+    const meterTrack = document.getElementById('meter-track');
 
+    function updateSessionMeter() {
+      if (!document.hidden) sessionSecs++;
+      const mins = String(Math.floor(sessionSecs / 60)).padStart(2, '0');
+      const secs = String(sessionSecs % 60).padStart(2, '0');
+      meterTime.textContent = `${mins}:${secs}`;
+      // Loops smoothly every 10 minutes (minimum 8% visible bar)
+      const pct = Math.max(8, Math.round(((sessionSecs % 600) / 600) * 100) || 100);
+      meterFill.style.width = pct + '%';
+    }
+    setInterval(updateSessionMeter, 1000);
+
+    function flashExportMeter(label = 'SAVED') {
+      const prev = meterTime.textContent;
+      meterTrack.classList.add('flash');
+      meterTime.textContent = label;
+      setTimeout(() => {
+        meterTrack.classList.remove('flash');
+        meterTime.textContent = prev;
+      }, 1200);
+    }
     function syncScrollThumb() {
       const maxScroll = scrollPane.scrollHeight - scrollPane.clientHeight;
       const railH = scrollRail.clientHeight;
@@ -1322,7 +1392,8 @@
       a.click();
       a.remove();
     }
-
+flashExportMeter('SAVED');
+    
     function editorToMarkdown() {
       function walk(node) {
         if (node.nodeType === 3) return node.nodeValue;
