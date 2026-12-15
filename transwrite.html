@@ -499,7 +499,6 @@
     <button type="button" class="blue-check-btn" data-close="win-about" aria-label="Close About">✓</button>
   </div>
 </div>
-
 <script>
 (function () {
   function bootTransWrite() {
@@ -535,8 +534,32 @@
     let lastFindNode = null;
     let lastFindOffset = 0;
     let claps = 0;
+    let savedEditorRange = null;
 
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch {}
+
+    function captureSelection() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        savedEditorRange = sel.getRangeAt(0).cloneRange();
+      }
+    }
+
+    function restoreSelection() {
+      const sel = window.getSelection();
+      if (!sel) return;
+      if (savedEditorRange && (!sel.rangeCount || !editor.contains(sel.anchorNode) || (sel.isCollapsed && !savedEditorRange.collapsed))) {
+        sel.removeAllRanges();
+        sel.addRange(savedEditorRange);
+      }
+    }
+
+    document.addEventListener('selectionchange', () => {
+      if (document.activeElement === editor) captureSelection();
+    });
+    editor.addEventListener('mouseup', captureSelection);
+    editor.addEventListener('keyup', captureSelection);
+    editor.addEventListener('touchend', captureSelection);
 
     function saveDraft() {
       clearTimeout(draftTimer);
@@ -617,6 +640,7 @@
     }
 
     function openMenuForRoot(root, focusFirst = false) {
+      captureSelection();
       const id = root.dataset.menu;
       const drop = document.getElementById(id);
       if (!drop) return;
@@ -841,7 +865,7 @@
     document.getElementById('btn-quick-stats').onclick =
     document.getElementById('btn-bar-stats').onclick = openStats;
 
-    // 2. On-Demand Lexicon (Zero Startup Lag) + Chunked Ingestion + IndexedDB
+    // 2. On-Demand Lexicon + Chunked Ingestion + IndexedDB
     const BASE_WORDS = (
       "a about above across act actually after again against age ago air all almost alone along already also although always am among an and another any anyone anything appear are area around art as ask at away back bad be because become been before began begin behind being believe below best better between big black blood body book border both boy break bring brother brought build built but buy by call came can cannot car care carry case catch cause center certain change check child children city class clear close cold come common company complete consider continue control could country course cover create cut dark data day dead deal death decide deep did die different do does doing done door down draw dream drive drop during each early earth east easy eat edge effect eight either else end english enough enter especially even evening ever every everyone everything evidence example expect experience eye face fact fail fall family far fast father fear feel feet few field fight figure fill film final find fine finger finish fire first five floor follow food foot for force foreign forget form former four free friend from front full fun further future game garden gave general get girl give given go god going good got government great green ground group grow guess had hair half hand hang happen happy hard has have he head health hear heart heat heavy held help her here herself high him himself his history hold home hope horse hospital hot hotel hour house how however huge human hundred i idea identify if image imagine important in include including increase indeed indicate individual industry information inside instead interest into invite invites is issue it its itself join just keep kept key kid kill kind king knew know knowledge land language large last late later laugh law lay lead learn least leave led left leg less let letter level lie life light like likely line list listen little live living local long look lose loss lot love low machine mad madness make man manage many map mark market matter may maybe me mean measure media medical meet member memory mention message method middle might mile military million mind minute miss model modern moment money month more morning most mother mouth move movement movie much music must my myself name nation natural nature near necessary need never new news next nice night no none nor north not note nothing notice now number occur of off offer office often oh oil ok old on once one only onto open operation opportunity option or order organization other others our out outside over own page pain painting paper parent part particular particularly party pass past pattern pay peace people per perform perhaps period person personal phone physical pick picture piece place plan plant play player please point police policy political poor popular population position positive possible power practice preface prepare present president pressure pretty prevent price private probably problem process produce product production program project property protect prove provide psycho psychopath public pull purpose push put quality question quickly quite race radio raise range rate rather reach read ready real reality realize really reason receive recent recognize record red reduce reflect region relate relationship religious remain remember remove report represent require research resource respond response rest result return reveal rich right rise risk road rock role room rule run safe same save say scene school science scientist score sea season seat second section security see seek seem seen sell send senior sense series serious serve service set seven several shake shall share she shoot short shot should shoulder show side sign significant similar simple simply since sing single sister sit site situation six size skill skin small smile so social society soldier some somebody someone something sometimes son song soon sort sound source south southern space speak special specific speech spend sport spring staff stage stand standard star starring start state statement station stay step still stock stop store story strategy street strong structure student study stuff style subject success successful such sudden suffer suggest summer support sure surface system table take talk task tax teach teacher team technology television tell ten tend term test than thank that the their them themselves then theory there these they thing think third this those though thought thousand threat three through throughout throw thus time to today together tonight too top total touch toward town trade traditional training trapped travel treat tree trial trip trouble true truth try turn tv two type under understand unit until up upon us use usually value various very victim victorian view violence visit voice vote wait walk wall want war watch water way we weapon wear week weight well west western what whatever when where whether which while white who whole whom whose why wide wife will win wind window wish with within without woman women wonder word work worker world worry would write writer wrong wrote yard yeah year yes yet you young your yourself " +
       "maika monroe thomasin mckenzie ruth wilson jason isaacs zachary wigon virginia feito winifred ensor bleecker gothic manor governess horror slasher masterpiece twisted obscene insurrection insanity madness textcraft transwrite amiga workbench wordstar leviticus nexus gemini inkrealm"
@@ -1141,6 +1165,7 @@
           sel.removeAllRanges(); sel.addRange(range);
           if (node.parentElement) node.parentElement.scrollIntoView({ block: 'nearest' });
           lastFindNode = node; lastFindOffset = hit + q.length;
+          savedEditorRange = range.cloneRange();
           st.textContent = 'Match highlighted.';
           return true;
         }
@@ -1194,6 +1219,7 @@
         sayMenu.textContent = 'Say: Read Aloud 🔊';
         return;
       }
+      restoreSelection();
       const selObj = window.getSelection();
       const text = (selObj ? selObj.toString().trim() : '') || (editor.innerText || '').trim();
       if (!text) return;
@@ -1435,30 +1461,60 @@
 
     function applyCmd(command, val = null) {
       editor.focus();
+      restoreSelection();
       try { document.execCommand(command, false, val); } catch {}
+      captureSelection();
       saveDraft(); updateStatus();
     }
 
     function setStyleState(tag, turnOn) {
       editor.focus();
+      restoreSelection();
       try {
         const active = document.queryCommandState(tag);
         if ((turnOn && !active) || (!turnOn && active)) document.execCommand(tag, false, null);
       } catch {}
+      captureSelection();
       saveDraft();
     }
 
     function applyBloodSplatter() {
       editor.focus();
+      restoreSelection();
       const sel = window.getSelection();
-      if (!sel || !sel.rangeCount || sel.isCollapsed) return;
-      try { document.execCommand('insertHTML', false, `<span class="blood-font">${sel.toString()}</span>`); } catch {}
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return;
+
+      const span = document.createElement('span');
+      span.className = 'blood-font';
+
+      if (range.isCollapsed) {
+        const zwsp = document.createTextNode('\u200B');
+        span.appendChild(zwsp);
+        range.insertNode(span);
+        const next = document.createRange();
+        next.setStart(zwsp, 1);
+        next.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(next);
+      } else {
+        span.appendChild(range.extractContents());
+        range.insertNode(span);
+        const next = document.createRange();
+        next.selectNodeContents(span);
+        next.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(next);
+      }
+      captureSelection();
       saveDraft();
     }
 
     document.getElementById('act-new').onclick = () => {
       editor.innerHTML = '<p><br></p>';
       document.getElementById('doc-name').textContent = '*(Untitled)';
+      savedEditorRange = null;
       saveDraft(); updateStatus();
     };
 
@@ -1477,6 +1533,7 @@
         const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         editor.innerHTML = raw.split('\n').map(l => `<p>${l ? esc(l) : '<br>'}</p>`).join('');
         document.getElementById('doc-name').textContent = `*(${f.name})`;
+        savedEditorRange = null;
         saveDraft(); updateStatus();
       };
       inp.click();
@@ -1501,7 +1558,9 @@
     document.getElementById('act-cut').onclick = () => applyCmd('cut');
     document.getElementById('act-copy').onclick = () => applyCmd('copy');
     document.getElementById('act-selall').onclick = () => applyCmd('selectAll');
-    document.getElementById('act-clear').onclick = () => { editor.innerHTML = '<p><br></p>'; saveDraft(); updateStatus(); };
+    document.getElementById('act-clear').onclick = () => {
+      editor.innerHTML = '<p><br></p>'; savedEditorRange = null; saveDraft(); updateStatus();
+    };
 
     function setTheme(crimson) {
       document.body.classList.toggle('theme-crimson', crimson);
@@ -1525,19 +1584,42 @@
     document.getElementById('st-ital-off').onclick = () => setStyleState('italic', false);
     document.getElementById('st-und-off').onclick = () => setStyleState('underline', false);
     document.getElementById('st-blood').onclick = applyBloodSplatter;
-    document.getElementById('st-normal').onclick = () => applyCmd('removeFormat');
+
+    document.getElementById('st-normal').onclick = () => {
+      applyCmd('removeFormat');
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount) {
+        let node = sel.anchorNode;
+        while (node && node !== editor) {
+          if (node.nodeType === 1 && node.classList.contains('blood-font')) {
+            const after = document.createTextNode('\u200B');
+            node.parentNode.insertBefore(after, node.nextSibling);
+            const r = document.createRange();
+            r.setStart(after, 1);
+            r.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(r);
+            break;
+          }
+          node = node.parentNode;
+        }
+      }
+      captureSelection();
+    };
 
     document.getElementById('cur-top').onclick = () => {
       editor.focus();
       const r = document.createRange(); r.selectNodeContents(editor); r.collapse(true);
-      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); updateStatus();
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      captureSelection(); updateStatus();
     };
     document.getElementById('cur-end').onclick = () => {
       editor.focus();
       const r = document.createRange(); r.selectNodeContents(editor); r.collapse(false);
-      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); updateStatus();
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      captureSelection(); updateStatus();
     };
-    document.getElementById('cur-focus').onclick = () => editor.focus();
+    document.getElementById('cur-focus').onclick = () => { editor.focus(); restoreSelection(); };
 
     document.addEventListener('keydown', e => {
       if (e.key === 'F1') { e.preventDefault(); document.getElementById('win-keys').classList.add('open'); return; }
