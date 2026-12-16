@@ -3,288 +3,680 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Experience a unique and creative word processor where your text spins and dances across the screen. Perfect for writers seeking inspiration, with exotic fonts and a modern twist on traditional writing tools.">
-<meta name="keywords" content="rotating word processor, creative writing tool, exotic fonts, text animation, unique word processor, spinning text editor, typing tool, inspiration, innovative word processor, online writing app">
-
-  <title>SPIN WRITER V1</title>
+  <meta name="description" content="SPIN WRITER V2 (S/370) — An IBM System/370-styled rotating word processor featuring Inkrealm & Fount archival typefaces.">
+  <meta name="keywords" content="rotating word processor, spin writer, wordstar nexus, inkrealm fount, ebcdic, creative writing tool">
+  <title>SPIN WRITER // V2 · S/370</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
   <style>
-    /* Basic page styles */
-    body, html {
+    /* Existing Spin Writer Fonts */
+    @font-face {
+      font-family: 'Flaticon';
+      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Flaticon.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Brygada1918';
+      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Brygada1918-Bold.woff') format('woff');
+    }
+    @font-face {
+      font-family: 'Questrial';
+      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Questrial-Regular.woff') format('woff');
+    }
+    @font-face {
+      font-family: 'Web437_OlivettiThin';
+      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Web437_OlivettiThin_8x16.woff') format('woff');
+    }
+    @font-face {
+      font-family: 'Web437_Ti_Pro';
+      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Web437_Ti_Pro.woff') format('woff');
+    }
+
+    /* Verified In-House / Fount Archival Fonts */
+    @font-face {
+      font-family: 'Inkrealm';
+      src: url('https://raw.githubusercontent.com/ghostm68/inktwo/main/fonts/Inkrealm-Regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'WordStar';
+      src: url('https://raw.githubusercontent.com/ghostm68/eg/main/fonts/wordstar-regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Fleming';
+      src: url('https://raw.githubusercontent.com/ghostm68/eg/main/fonts/fleming-regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Keira';
+      src: url('https://raw.githubusercontent.com/ghostm68/eg/main/fonts/keira-regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'EmilyScript';
+      src: url('https://raw.githubusercontent.com/ghostm68/eg/main/fonts/emily-script-regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'JoyceScript';
+      src: url('https://raw.githubusercontent.com/ghostm68/eg/main/fonts/joyce-script-regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'BulgakovScript';
+      src: url('https://raw.githubusercontent.com/ghostm68/eg/main/fonts/bulgakov-script-regular.ttf') format('truetype');
+    }
+
+    :root {
+      --chassis: #131518;
+      --panel: #1b1f24;
+      --bezel: #090b0d;
+      --border: #313842;
+      --border-hi: #4b5563;
+      --label: #8b95a5;
+      --phosphor: #e8eef5;      /* White P4 default */
+      --glow: rgba(232, 238, 245, 0.28);
+      --accent: #d9462f;        /* IBM console switch red */
+      --scanline: rgba(0, 0, 0, 0.22);
+    }
+
+    body.phosphor-green {
+      --phosphor: #5eff8f;
+      --glow: rgba(94, 255, 143, 0.32);
+    }
+
+    body.phosphor-amber {
+      --phosphor: #ffb347;
+      --glow: rgba(255, 179, 71, 0.32);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
       margin: 0;
       padding: 0;
-      font-family: Arial, sans-serif;
-      background-color: #f4f4f4;
-      height: 100%;
-      overflow: auto;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #1d2128 0%, #0d0f12 75%);
+      color: var(--phosphor);
+      font-family: 'VT323', 'Web437_Ti_Pro', 'Courier New', monospace;
+      font-size: 16px;
     }
 
-    /* Background image or video */
-    .background {
+    /* Optional subtle GIF backdrop behind chassis */
+    .bg-pattern {
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
-      z-index: -1;
       object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.25s;
+      filter: grayscale(100%) contrast(140%);
+    }
+    body.bg-on .bg-pattern { opacity: 0.12; }
+
+    /* Industrial S/370 Console Frame */
+    .console-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 18px auto;
+      padding: 14px;
+      background: var(--chassis);
+      border: 2px solid var(--border-hi);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06);
     }
 
-    /* Slide-out menu styles */
-    .menu {
-      position: fixed;
-      width: 250px;
-      height: 100%;
-      background-color: #333;
-      color: white;
-      top: 0;
-      left: -250px;
-      transition: 0.3s;
-      padding: 20px;
-      z-index: 100;
+    .console-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
     }
 
-    .menu.open {
-      left: 0;
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 1px;
     }
 
-    .menu h2 {
-      margin-top: 0;
-      font-size: 24px;
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #444;
+      border: 1px solid #000;
+      display: inline-block;
+    }
+    .led.armed {
+      background: var(--phosphor);
+      box-shadow: 0 0 8px var(--phosphor);
+    }
+    .led.spin-live {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
     }
 
-    .menu p {
+    .sys-title {
+      font-size: 20px;
+      color: #fff;
+      text-transform: uppercase;
+    }
+    .sys-sub {
       font-size: 14px;
-      line-height: 1.5;
+      color: var(--label);
     }
 
-    .menu .close-btn {
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Stepped Mechanical Console Buttons & Selects */
+    .hw-btn, .hw-select {
+      background: #232830;
+      color: #e5e7eb;
+      border: 1px solid var(--border-hi);
+      border-bottom: 2px solid #000;
+      padding: 5px 10px;
+      font-family: 'VT323', monospace;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .hw-btn:hover, .hw-select:hover {
+      background: #2e3540;
+      border-color: var(--phosphor);
+    }
+    .hw-btn:active {
+      transform: translateY(1px);
+    }
+    .hw-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: #ff806b;
+    }
+
+    /* Toolbar Deck */
+    .toolbar-deck {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .deck-label {
+      color: var(--label);
+      font-size: 14px;
+      margin-right: 4px;
+      text-transform: uppercase;
+    }
+
+    /* CRT Monitor (Stable Output) */
+    .crt-frame {
+      position: relative;
+      background: var(--bezel);
+      border: 2px solid var(--border);
+      padding: 12px;
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 28px rgba(0,0,0,0.95);
+    }
+    .crt-frame::after {
+      content: "";
       position: absolute;
-      top: 10px;
-      right: 10px;
-      cursor: pointer;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 2px,
+        var(--scanline) 2px,
+        var(--scanline) 4px
+      );
+      pointer-events: none;
+    }
+    .unit-tag {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--label);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
 
-    .open-menu-btn {
-      position: fixed;
-      top: 20px;
-      left: 20px;
-      padding: 10px;
-      background-color: #333;
-      color: white;
-      border: none;
-      cursor: pointer;
-      z-index: 101;
-      border-radius: 5px;
+    #stable-input {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-height: 200px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 12px;
+      font-size: 20px;
+      line-height: 1.4;
+      color: var(--phosphor);
+      text-shadow: 0 0 6px var(--glow);
+      background: transparent;
+      border: 1px dashed var(--border);
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #stable-input:empty::before {
+      content: attr(data-placeholder);
+      color: var(--label);
+      opacity: 0.6;
     }
 
-    /* Styles for the rotating text area */
+    /* Motorized Rotating Drum */
+    .drum-bay {
+      background: #0d1013;
+      border: 2px solid var(--border);
+      padding: 18px 14px 24px;
+      text-align: center;
+      overflow: hidden;
+    }
+
     .rotating-container {
-      width: 60%;
-      height: 200px;
-      margin: 20px auto;
+      width: min(520px, 88%);
+      height: 190px;
+      margin: 18px auto 8px;
       position: relative;
     }
 
     #rotating-input {
       width: 100%;
       height: 100%;
-      padding: 10px;
-      font-size: 18px;
-      background-color: black;
-      color: white;
-      border: none;
+      padding: 14px;
+      font-size: 19px;
+      line-height: 1.35;
+      background: #040506;
+      color: var(--phosphor);
+      text-shadow: 0 0 6px var(--glow);
+      border: 2px solid var(--border-hi);
+      box-shadow: 0 0 24px rgba(0,0,0,0.9), inset 0 0 18px rgba(0,0,0,0.9);
       outline: none;
-      position: absolute;
-      top: 0;
-      left: 0;
+      resize: none;
+    }
+    #rotating-input::placeholder {
+      color: var(--label);
     }
 
-    /* Styles for the stable text area */
-    .stable-container {
-      width: 60%;
-      margin: 20px auto;
-      position: relative;
-    }
-
-    #stable-input {
-      width: 100%;
-      height: 200px;
-      padding: 10px;
-      font-size: 18px;
-      border: 1px solid #ccc;
-      outline: none;
-    }
-
-    /* Styles for the toolbar */
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      padding: 10px;
-      background-color: #eee;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-    }
-
-    .toolbar select, .toolbar button {
-      background-color: #ddd;
-      border: 1px solid #ccc;
-      padding: 5px 10px;
-      cursor: pointer;
-      border-radius: 3px;
-      font-size: 14px;
-    }
-
-    .toolbar button:hover, .toolbar select:hover {
-      background-color: #ccc;
-    }
-
-    /* Hidden file input */
-    #file-input {
-      display: none;
-    }
-
-    /* Animation for rotation */
     @keyframes rotate {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(360deg);
-      }
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
     }
-
     .rotating {
-      animation: rotate 4s linear infinite;
-    }
-       /* Font definitions */
-    @font-face {
-      font-family: 'Flaticon';
-      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Flaticon.ttf') format('truetype');
-    }
-    
-    @font-face {
-      font-family: 'Brygada1918';
-      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Brygada1918-Bold.woff') format('woff');
-    }
-    
-    @font-face {
-      font-family: 'Questrial';
-      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Questrial-Regular.woff') format('woff');
-    }
-    
-    @font-face {
-      font-family: 'Web437_OlivettiThin';
-      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Web437_OlivettiThin_8x16.woff') format('woff');
-    }
-    
-    @font-face {
-      font-family: 'Web437_Ti_Pro';
-      src: url('https://github.com/ghostm68/inktwo/raw/main/fonts/Web437_Ti_Pro.woff') format('woff');
+      animation: rotate var(--spin-dur, 4s) linear infinite;
     }
 
+    /* Telemetry Status Bar */
+    .telemetry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 6px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--label);
+      font-size: 15px;
+      text-transform: uppercase;
+    }
+    .telemetry-val { color: var(--phosphor); }
+
+    /* Slide-out System/370 Technical Manual */
+    .menu {
+      position: fixed;
+      width: 280px;
+      max-width: 86vw;
+      height: 100%;
+      background: var(--chassis);
+      color: #e5e7eb;
+      border-right: 2px solid var(--border-hi);
+      top: 0;
+      left: -290px;
+      transition: left 0.25s ease;
+      padding: 18px;
+      z-index: 100;
+      overflow-y: auto;
+      box-shadow: 6px 0 30px rgba(0,0,0,0.8);
+    }
+    .menu.open { left: 0; }
+    .menu h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: var(--phosphor);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .menu p {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .menu img {
+      width: 100%;
+      margin-top: 10px;
+      border: 1px solid var(--border-hi);
+      filter: grayscale(100%) contrast(130%);
+    }
+    .menu .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid #000;
+      padding: 2px 8px;
+      font-family: 'VT323', monospace;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    #file-input { display: none; }
+
+    @media (max-width: 640px) {
+      .console-shell { margin: 0; border-left: none; border-right: none; }
+      .rotating-container { height: 165px; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Background image or video -->
-  
-  <video class="background" autoplay loop muted>
-    <source src="" type="video/mp4">
-    <!-- If you prefer an image, replace the <video> tag with the following:
-    <img src="https://media.tenor.com/mlek86bUTrMAAAAM/pattern-abstract.gif" class="background" alt="Background Image"> -->
-  </video>
+  <img src="https://media.tenor.com/mlek86bUTrMAAAAM/pattern-abstract.gif" class="bg-pattern" alt="">
 
-  <!-- Slide-out menu -->
-  <div id="menu" class="menu">
-    <span class="close-btn" onclick="toggleMenu()">&times;</span>
-    <h2>How to Use</h2>
-    <p>Welcome to the spin writer word processor! Type into the rotating textarea, and your text will appear simultaneously in the non-moving textarea below. Left click to stop the spin cycle. Save your work or upload existing text files to edit using the options provided.</p>
-  
-    <img src="https://media.tenor.com/mlek86bUTrMAAAAM/pattern-abstract.gif"> 
-  </div>
-  <button class="open-menu-btn" onclick="toggleMenu()">how2use</button>
+  <!-- Slide-out Manual -->
+  <aside id="menu" class="menu" aria-label="Technical Manual">
+    <button type="button" class="close-btn" onclick="toggleMenu()">X</button>
+    <h2>SYS // HOW2USE</h2>
+    <p>Type into the motorized spinning drum below; your text simultaneously mirrors onto the System/370 cathode monitor above.</p>
+    <p>• Left-click the <strong>MOTOR</strong> button (or set RPM to <strong>BRAKE</strong>) to halt the spin cycle at any time.</p>
+    <p>• Switch between <strong>White P4</strong>, <strong>Green P31</strong>, and <strong>Amber P3</strong> phosphor tones, or load custom in-house fonts from <code>inkrealm.info/fount</code>.</p>
+    <img src="https://media.tenor.com/mlek86bUTrMAAAAM/pattern-abstract.gif" alt="Abstract Signal Pattern">
+  </aside>
 
-  <!-- Stable text area with a toolbar -->
-  <div class="stable-container">
-    <div class="toolbar">
-      <select onchange="changeFont(this.value)">
-        <option value="Flaticon">Flaticon</option>
-        <option value="Brygada1918">Brygada1918</option>
-        <option value="Questrial">Questrial</option>
-        <option value="Web437_OlivettiThin">Web437_OlivettiThin</option>
-        <option value="Web437_Ti_Pro">Web437_Ti_Pro</option>
-        <option value="Brush Script MT">Brush Script MT</option>
-        <option value="Impact">Impact</option>
-      </select>
-      <button onclick="formatText('bold')">Bold</button>
-      <button onclick="formatText('italic')">Italic</button>
-      <button onclick="formatText('underline')">Underline</button>
-      <button onclick="formatText('strikeThrough')">Strike</button>
-      <button onclick="saveText()">Save</button>
-      <button onclick="document.getElementById('file-input').click()">Upload</button>
-      <input type="file" id="file-input" accept=".txt" onchange="loadFile(event)">
-    </div>
-    <div contenteditable="true" id="stable-input" placeholder="Type here..."></div>
-  </div>
+  <main class="console-shell">
+    <!-- Top Hardware Header -->
+    <header class="console-header">
+      <div class="brand-block">
+        <span class="led armed" id="led-power"></span>
+        <div>
+          <div class="sys-title">SPIN WRITER // V2 · S/370</div>
+          <div class="sys-sub">WORDSTAR.NEXUS · ROTATING CATHODE PROCESSOR</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="hw-btn" onclick="toggleMenu()">HOW2USE</button>
+        <button type="button" class="hw-btn" id="btn-phosphor" onclick="cyclePhosphor()">TONE: WHITE P4</button>
+        <button type="button" class="hw-btn" id="btn-bg" onclick="toggleBg()">BG FX: OFF</button>
+      </div>
+    </header>
 
-  <!-- Rotating text area -->
-  <div class="rotating-container">
-    <textarea id="rotating-input" placeholder="(w｡rdstar)" autofocus></textarea>
-  </div>
+    <!-- Stepped Toolbar Deck -->
+    <section class="toolbar-deck" aria-label="Console Controls">
+      <div class="tool-group">
+        <span class="deck-label">TYPE:</span>
+        <select class="hw-select" id="font-select" onchange="changeFont(this.value)" aria-label="Font Family">
+          <optgroup label="In-House // Fount Archival">
+            <option value="'Inkrealm', monospace">Inkrealm Regular</option>
+            <option value="'WordStar', monospace" selected>WordStar Regular</option>
+            <option value="'Fleming', serif">Fleming Regular</option>
+            <option value="'Keira', sans-serif">Keira Regular</option>
+            <option value="'EmilyScript', cursive">Emily Script</option>
+            <option value="'JoyceScript', cursive">Joyce Script</option>
+            <option value="'BulgakovScript', cursive">Bulgakov Script</option>
+          </optgroup>
+          <optgroup label="System/370 & Spin V1">
+            <option value="'VT323', monospace">VT323 (S/370)</option>
+            <option value="'Web437_Ti_Pro', monospace">Web437 TI Pro</option>
+            <option value="'Web437_OlivettiThin', monospace">Web437 Olivetti Thin</option>
+            <option value="'Brygada1918', serif">Brygada 1918</option>
+            <option value="'Questrial', sans-serif">Questrial</option>
+            <option value="'Flaticon', sans-serif">Flaticon</option>
+            <option value="Impact, sans-serif">Impact</option>
+          </optgroup>
+        </select>
+
+        <span class="deck-label" style="margin-left:6px;">RPM:</span>
+        <select class="hw-select" id="rpm-select" onchange="setSpinSpeed(this.value)" aria-label="Spin Speed">
+          <option value="0">BRAKE (0)</option>
+          <option value="6s">33 RPM</option>
+          <option value="4s" selected>45 RPM</option>
+          <option value="1.8s">78 RPM</option>
+        </select>
+        <button type="button" class="hw-btn active" id="btn-motor" onclick="toggleMotor()">MOTOR: ON</button>
+      </div>
+
+      <div class="tool-group">
+        <button type="button" class="hw-btn" onclick="formatText('bold')">B</button>
+        <button type="button" class="hw-btn" onclick="formatText('italic')">I</button>
+        <button type="button" class="hw-btn" onclick="formatText('underline')">U</button>
+        <button type="button" class="hw-btn" onclick="formatText('strikeThrough')">S</button>
+        <button type="button" class="hw-btn" onclick="saveText()">STORE .TXT</button>
+        <button type="button" class="hw-btn" onclick="document.getElementById('file-input').click()">LOAD</button>
+        <button type="button" class="hw-btn" onclick="clearConsole()">CLR</button>
+        <input type="file" id="file-input" accept=".txt" onchange="loadFile(event)">
+      </div>
+    </section>
+
+    <!-- Stable Phosphor Monitor -->
+    <section class="crt-frame">
+      <div class="unit-tag">
+        <span>CRT OUTPUT UNIT // STABLE BUFFER</span>
+        <span id="font-readout">FONT: WORDSTAR</span>
+      </div>
+      <div contenteditable="true" id="stable-input" data-placeholder="READY FOR INPUT..."></div>
+    </section>
+
+    <!-- Motorized Rotating Drum -->
+    <section class="drum-bay">
+      <div class="unit-tag">
+        <span><span class="led" id="led-spin"></span> MOTORIZED TAPE DRUM // INPUT</span>
+        <span id="spin-status">STANDBY</span>
+      </div>
+      <div class="rotating-container">
+        <textarea id="rotating-input" placeholder="(w｡rdstar) — type here to engage spin..." autofocus></textarea>
+      </div>
+    </section>
+
+    <!-- Telemetry Status Bar -->
+    <footer class="telemetry-bar">
+      <span>WORDS: <strong class="telemetry-val" id="stat-words">0000</strong></span>
+      <span>CHARS: <strong class="telemetry-val" id="stat-chars">0000</strong></span>
+      <span>MEMORY: <strong class="telemetry-val">LOCAL_RAM</strong></span>
+    </footer>
+  </main>
 
   <script>
-    // Function to toggle the slide-out menu
-    function toggleMenu() {
-      const menu = document.getElementById('menu');
-      menu.classList.toggle('open');
-    }
-
-    // Function to apply text formatting in the stable text area
-    function formatText(command) {
-      document.execCommand(command, false, null);
-    }
-
-    // Function to change font style in the stable text area
-    function changeFont(font) {
-      document.getElementById('stable-input').style.fontFamily = font;
-    }
-
-    // Rotate the text area when typing and sync text with the stable area
     const rotatingInput = document.getElementById('rotating-input');
     const stableInput = document.getElementById('stable-input');
+    const ledSpin = document.getElementById('led-spin');
+    const spinStatus = document.getElementById('spin-status');
+    const btnMotor = document.getElementById('btn-motor');
+    const fontSelect = document.getElementById('font-select');
+
+    let motorArmed = true;
+    let spinSpeed = '4s';
+    const phosphorModes = [
+      { cls: '', label: 'TONE: WHITE P4' },
+      { cls: 'phosphor-green', label: 'TONE: GREEN P31' },
+      { cls: 'phosphor-amber', label: 'TONE: AMBER P3' }
+    ];
+    let phosphorIdx = 0;
+
+    function toggleMenu() {
+      document.getElementById('menu').classList.toggle('open');
+    }
+
+    function cyclePhosphor() {
+      phosphorIdx = (phosphorIdx + 1) % phosphorModes.length;
+      document.body.classList.remove('phosphor-green', 'phosphor-amber');
+      if (phosphorModes[phosphorIdx].cls) {
+        document.body.classList.add(phosphorModes[phosphorIdx].cls);
+      }
+      document.getElementById('btn-phosphor').textContent = phosphorModes[phosphorIdx].label;
+      try { localStorage.setItem('spin_phosphor', phosphorIdx); } catch {}
+    }
+
+    function toggleBg() {
+      const on = document.body.classList.toggle('bg-on');
+      document.getElementById('btn-bg').textContent = `BG FX: ${on ? 'ON' : 'OFF'}`;
+      document.getElementById('btn-bg').classList.toggle('active', on);
+    }
+
+    function formatText(command) {
+      stableInput.focus();
+      document.execCommand(command, false, null);
+      saveDraft();
+    }
+
+    function changeFont(font) {
+      stableInput.style.fontFamily = font;
+      rotatingInput.style.fontFamily = font;
+      const opt = fontSelect.options[fontSelect.selectedIndex];
+      document.getElementById('font-readout').textContent = `FONT: ${(opt ? opt.text : font).toUpperCase()}`;
+      try { localStorage.setItem('spin_font', font); } catch {}
+    }
+
+    function updateMotorVisuals(isSpinning) {
+      if (isSpinning && motorArmed && spinSpeed !== '0') {
+        rotatingInput.style.setProperty('--spin-dur', spinSpeed);
+        rotatingInput.classList.add('rotating');
+        ledSpin.classList.add('spin-live');
+        spinStatus.textContent = `SPINNING (${spinSpeed})`;
+      } else {
+        rotatingInput.classList.remove('rotating');
+        ledSpin.classList.remove('spin-live');
+        spinStatus.textContent = motorArmed ? 'STANDBY' : 'BRAKED';
+      }
+    }
+
+    function setSpinSpeed(val) {
+      spinSpeed = val;
+      if (val === '0') {
+        motorArmed = false;
+        btnMotor.textContent = 'MOTOR: OFF';
+        btnMotor.classList.remove('active');
+        updateMotorVisuals(false);
+      } else {
+        motorArmed = true;
+        btnMotor.textContent = 'MOTOR: ON';
+        btnMotor.classList.add('active');
+        if (document.activeElement === rotatingInput && rotatingInput.value.length > 0) {
+          updateMotorVisuals(true);
+        }
+      }
+    }
+
+    function toggleMotor() {
+      motorArmed = !motorArmed;
+      btnMotor.textContent = `MOTOR: ${motorArmed ? 'ON' : 'OFF'}`;
+      btnMotor.classList.toggle('active', motorArmed);
+      if (!motorArmed) {
+        updateMotorVisuals(false);
+      } else if (spinSpeed === '0') {
+        document.getElementById('rpm-select').value = '4s';
+        spinSpeed = '4s';
+        updateMotorVisuals(true);
+      } else {
+        updateMotorVisuals(true);
+      }
+    }
+
+    function updateStats() {
+      const txt = stableInput.innerText || '';
+      const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      document.getElementById('stat-words').textContent = String(words).padStart(4, '0');
+      document.getElementById('stat-chars').textContent = String(txt.length).padStart(4, '0');
+    }
+
+    function saveDraft() {
+      try { localStorage.setItem('spin_draft', stableInput.innerText); } catch {}
+      updateStats();
+    }
 
     rotatingInput.addEventListener('input', () => {
-      rotatingInput.classList.add('rotating');
+      updateMotorVisuals(true);
       stableInput.innerText = rotatingInput.value;
+      saveDraft();
     });
 
     rotatingInput.addEventListener('blur', () => {
-      rotatingInput.classList.remove('rotating');
+      updateMotorVisuals(false);
     });
 
-    // Save the content of the stable text area as a .txt file
+    stableInput.addEventListener('input', saveDraft);
+
+    function clearConsole() {
+      rotatingInput.value = '';
+      stableInput.innerText = '';
+      updateMotorVisuals(false);
+      saveDraft();
+    }
+
     function saveText() {
       const text = stableInput.innerText;
       const blob = new Blob([text], { type: 'text/plain' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'document.txt';
+      link.download = 'spinwriter_s370.txt';
       link.click();
     }
 
-    // Load a .txt file into the stable text area and sync with the rotating area
     function loadFile(event) {
       const file = event.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          stableInput.innerText = e.target.result;
-          rotatingInput.value = e.target.result;
-        };
-        reader.readAsText(file);
-      }
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        stableInput.innerText = e.target.result;
+        rotatingInput.value = e.target.result;
+        saveDraft();
+      };
+      reader.readAsText(file);
     }
+
+    // Restore saved font, phosphor tone, and draft
+    (function init() {
+      try {
+        const savedFont = localStorage.getItem('spin_font');
+        if (savedFont) {
+          fontSelect.value = savedFont;
+          changeFont(savedFont);
+        } else {
+          changeFont(fontSelect.value);
+        }
+        const savedTone = parseInt(localStorage.getItem('spin_phosphor') || '0', 10);
+        for (let i = 0; i < savedTone; i++) cyclePhosphor();
+
+        const savedDraft = localStorage.getItem('spin_draft');
+        if (savedDraft) {
+          stableInput.innerText = savedDraft;
+          rotatingInput.value = savedDraft;
+        }
+      } catch {
+        changeFont(fontSelect.value);
+      }
+      updateStats();
+    })();
   </script>
 </body>
 </html>
