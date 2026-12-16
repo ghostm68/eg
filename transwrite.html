@@ -1,4 +1,6 @@
+
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -7,8 +9,9 @@
 <link rel="canonical" href="https://wordstar.nexus/transwrite">
 <meta name="description" content="TransWrite 2.2 Web Edition on wordstar.nexus — an Amiga 1.3-inspired minimalist word processor featuring a word-length frequency table, Gunning FOG readability, two-window spellchecker, and PDF import/export.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='11' y='5' width='2.5' height='17' rx='1' fill='%236b3e1b' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M12 4 C7 3, 4 5, 3 8 C4 11, 7 13, 12 11 Z' fill='%23cfd8dc' stroke='%23000' stroke-width='1.1'/%3E%3Cpath d='M3.2 7.5 C4 9.5, 5.5 11, 7.5 11.4' stroke='%23c80014' stroke-width='1.8' fill='none'/%3E%3Ccircle cx='5.2' cy='10.2' r='0.9' fill='%23c80014'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nosifer&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=Nosifer&family=Special+Elite&family=VT323&display=swap">
 <style>
   :root {
     --bg-main: #bbbbbb;
@@ -76,7 +79,7 @@
   body.theme-crimson .menu-root.open { background: var(--accent); color: #fff; }
 
   .menu-drop {
-    display: none; position: fixed; min-width: 255px; max-width: calc(100vw - 16px);
+    display: none; position: fixed; min-width: 265px; max-width: calc(100vw - 16px); max-height: 82dvh; overflow-y: auto;
     background: var(--menu-bg); border: 2px solid var(--accent); box-shadow: 3px 3px 0 #000; z-index: 950;
   }
   .menu-drop.open { display: block; }
@@ -89,6 +92,10 @@
   body.theme-crimson .menu-item:hover, body.theme-crimson .menu-item:focus, body.theme-crimson .menu-item:active { background: var(--accent); color: #fff; }
   .menu-key { font-size: 11px; opacity: 0.9; margin-left: 12px; border: 1px solid currentColor; padding: 0 3px; }
   .menu-sep { height: 1px; background: var(--accent); margin: 2px 0; }
+  .menu-sec-lbl {
+    padding: 4px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+    opacity: 0.75; color: var(--menu-fg); pointer-events: none;
+  }
 
   .doc-titlebar {
     height: 24px; background: var(--bg-main); border-bottom: 2px solid var(--border-col);
@@ -115,11 +122,26 @@
   #editor p { margin: 0 0 4px 0; }
   #editor.show-pilcrows p::after { content: "¶"; color: var(--accent); opacity: 0.7; margin-left: 1px; }
   #editor ::selection { background: var(--accent); color: #fff; }
-  .blood-font {
+
+  /* Document & Inline Font Palette */
+  .tw-font:not(.font-blood):not(.blood-font) {
+    color: var(--fg-main); text-shadow: none; letter-spacing: normal;
+  }
+  .font-courier { font-family: 'Courier New', Courier, monospace; }
+  .font-prime { font-family: 'Courier Prime', 'Courier New', monospace; }
+  .font-typewriter { font-family: 'Special Elite', 'Courier New', monospace; letter-spacing: 0.3px; }
+  .font-amiga { font-family: 'VT323', 'Courier New', monospace; letter-spacing: 0.4px; }
+  #editor.font-amiga { font-size: 20px; line-height: 1.35; }
+  .tw-font.font-amiga { font-size: 1.22em; line-height: 1.2; }
+  .font-victorian { font-family: 'IM Fell English', Georgia, serif; }
+  #editor.font-victorian { font-size: 17px; line-height: 1.55; }
+  .font-cinzel { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.4px; }
+  .blood-font, .font-blood {
     font-family: 'Nosifer', 'Impact', 'Times New Roman', serif;
     color: var(--crimson); letter-spacing: 1px;
     text-shadow: 0 2px 0 #000, 1px 4px 2px rgba(180, 0, 16, 0.75);
   }
+  #editor.font-blood { font-size: 15px; line-height: 1.85; }
 
   .amiga-scroll-rail { width: 18px; background: var(--accent); border-left: 2px solid var(--border-col); position: relative; flex-shrink: 0; user-select: none; }
   .scroll-thumb-box { position: absolute; left: 2px; right: 2px; top: 2px; height: 36px; min-height: 24px; background: var(--scroll-thumb); border: 1px solid #000; }
@@ -163,7 +185,7 @@
   @media (prefers-reduced-motion: reduce) {
     .meter-track.pulse .meter-fill { animation: none; }
   }
-  .status-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .status-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
   .mini-btn {
     background: var(--bg-main); color: var(--fg-main); border: 1px solid var(--border-col);
     padding: 3px 8px; font-family: inherit; font-size: 11px; font-weight: bold;
@@ -289,6 +311,7 @@
       <button type="button" class="menu-root" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="drop-commands">Commands</button>
       <button type="button" class="menu-root" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="drop-special">Special</button>
       <button type="button" class="menu-root" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="drop-styles">Styles</button>
+      <button type="button" class="menu-root" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="drop-fonts">Fonts</button>
       <button type="button" class="menu-root" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="drop-cursor">Cursor</button>
     </nav>
   </header>
@@ -346,8 +369,28 @@
     <button type="button" role="menuitem" class="menu-item" id="st-ital-off">Italic off <span class="menu-key">A i</span></button>
     <button type="button" role="menuitem" class="menu-item" id="st-und-off">Underline off <span class="menu-key">A -</span></button>
     <div class="menu-sep" role="separator"></div>
-    <button type="button" role="menuitem" class="menu-item" id="st-blood">Blood Splatter Font 🪓</button>
+    <button type="button" role="menuitem" class="menu-item" id="st-blood">Blood Splatter (Inline) 🪓</button>
     <button type="button" role="menuitem" class="menu-item" id="st-normal">Normal text <span class="menu-key">A N</span></button>
+  </div>
+
+  <div class="menu-drop" id="drop-fonts" role="menu">
+    <div class="menu-sec-lbl">Document Font (All Text)</div>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="courier"><span>Courier Classic</span><span class="menu-key font-mark">✓</span></button>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="prime"><span>Courier Prime</span><span class="menu-key font-mark"></span></button>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="typewriter"><span>Special Elite (Typewriter)</span><span class="menu-key font-mark"></span></button>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="amiga"><span>Amiga Terminal (VT323)</span><span class="menu-key font-mark"></span></button>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="victorian"><span>Victorian Gothic (IM Fell)</span><span class="menu-key font-mark"></span></button>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="cinzel"><span>Cinzel Gothic Display</span><span class="menu-key font-mark"></span></button>
+    <button type="button" role="menuitem" class="menu-item" data-doc-font="blood"><span>Blood Splatter (Nosifer) 🪓</span><span class="menu-key font-mark"></span></button>
+    <div class="menu-sep" role="separator"></div>
+    <div class="menu-sec-lbl">Inline / Cursor Toggle</div>
+    <button type="button" role="menuitem" class="menu-item" data-inline-font="blood">Inline: Blood Splatter 🪓</button>
+    <button type="button" role="menuitem" class="menu-item" data-inline-font="victorian">Inline: Victorian Gothic</button>
+    <button type="button" role="menuitem" class="menu-item" data-inline-font="typewriter">Inline: Special Elite</button>
+    <button type="button" role="menuitem" class="menu-item" data-inline-font="amiga">Inline: Amiga VT323</button>
+    <button type="button" role="menuitem" class="menu-item" data-inline-font="cinzel">Inline: Cinzel Display</button>
+    <div class="menu-sep" role="separator"></div>
+    <button type="button" role="menuitem" class="menu-item" id="fnt-clear-all">Strip All Inline Fonts</button>
   </div>
 
   <div class="menu-drop" id="drop-cursor" role="menu">
@@ -370,7 +413,7 @@
 
   <main class="editor-wrap">
     <div class="editor-scroll" id="editor-scroll">
-      <div id="editor" class="show-pilcrows" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Document Editor"></div>
+      <div id="editor" class="show-pilcrows font-courier" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Document Editor"></div>
     </div>
     <div class="amiga-scroll-rail" id="scroll-rail" aria-hidden="true">
       <div class="scroll-thumb-box" id="scroll-thumb"></div>
@@ -388,6 +431,7 @@
     <div class="status-right">
       <span id="margin-badge">FULL</span>
       <span id="lex-badge">LEX: ready</span>
+      <button type="button" class="mini-btn" id="btn-bar-font" title="Cycle Document Font">Font: Courier</button>
       <button type="button" class="mini-btn" id="btn-bar-spell">Spell</button>
       <button type="button" class="mini-btn" id="btn-bar-stats">FOG/Freq</button>
       <button type="button" class="mini-btn" id="btn-bar-keys">Keys</button>
@@ -563,6 +607,20 @@
     const POSTER_GH_PAGE = 'https://github.com/ghostm68/666/blob/main/VSwordstarweb-683x1024-1.jpg';
     const INITIAL_QUOTE =
       'Victorian Psycho invites us into the mind of a psychopath – trapped in a world she cannot control, living on the border between insurrection and madness... Now available on PRIME & GOOGLE PLAY from BL≡≡CK≡R STR≡≡T M≡DIA... View the film and write about it here!';
+
+    const FONT_DEFS = [
+      { key: 'courier',    label: 'Courier Classic',  short: 'Courier',    cls: 'font-courier',    css: "'Courier New', Courier, monospace", boldPdf: false, italicPdf: false },
+      { key: 'prime',      label: 'Courier Prime',    short: 'Prime',      cls: 'font-prime',      css: "'Courier Prime', 'Courier New', monospace", boldPdf: false, italicPdf: false },
+      { key: 'typewriter', label: 'Special Elite',    short: 'Typewriter', cls: 'font-typewriter', css: "'Special Elite', 'Courier New', monospace", boldPdf: false, italicPdf: false },
+      { key: 'amiga',      label: 'Amiga VT323',      short: 'Amiga',      cls: 'font-amiga',      css: "'VT323', 'Courier New', monospace", boldPdf: false, italicPdf: false },
+      { key: 'victorian',  label: 'Victorian Gothic', short: 'Victorian',  cls: 'font-victorian',  css: "'IM Fell English', Georgia, serif", boldPdf: false, italicPdf: true },
+      { key: 'cinzel',     label: 'Cinzel Display',   short: 'Cinzel',     cls: 'font-cinzel',     css: "'Cinzel', Georgia, serif", boldPdf: true, italicPdf: false },
+      { key: 'blood',      label: 'Blood Splatter',   short: 'Blood',      cls: 'font-blood',      css: "'Nosifer', 'Impact', 'Times New Roman', serif", boldPdf: true, italicPdf: false }
+    ];
+    const FONT_CLASSES = FONT_DEFS.map(f => f.cls);
+    const GOOGLE_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=Nosifer&family=Special+Elite&family=VT323&display=swap';
+
+    let currentDocFont = safeStorage.get('transwrite_doc_font') || 'courier';
     let draftTimer = null;
     let statsTimer = null;
     let activeMenuId = null;
@@ -607,13 +665,14 @@
       clearTimeout(draftTimer);
       draftTimer = setTimeout(() => safeStorage.set('transwrite_draft', editor.innerHTML), 250);
     }
-// Session Time Loader (pauses when tab is hidden)
+
+    // Session Time Loader (pauses when tab is hidden)
     let sessionSecs = 0;
     const meterFill = document.getElementById('meter-fill');
     const meterTime = document.getElementById('meter-time');
     const meterTrack = document.getElementById('meter-track');
 
-function updateSessionMeter() {
+    function updateSessionMeter() {
       if (!document.hidden) sessionSecs++;
       const mins = String(Math.floor(sessionSecs / 60)).padStart(2, '0');
       const secs = String(sessionSecs % 60).padStart(2, '0');
@@ -633,6 +692,7 @@ function updateSessionMeter() {
         meterTime.textContent = prev;
       }, 1200);
     }
+
     function syncScrollThumb() {
       const maxScroll = scrollPane.scrollHeight - scrollPane.clientHeight;
       const railH = scrollRail.clientHeight;
@@ -645,8 +705,12 @@ function updateSessionMeter() {
       scrollThumb.style.top = topPos + 'px';
     }
 
+    function cleanZwsp(str) {
+      return (str || '').replace(/\u200B/g, '');
+    }
+
     function updateStatus() {
-      const text = editor.innerText || '';
+      const text = cleanZwsp(editor.innerText);
       const lines = text.split('\n');
       let totalCols = 0;
       for (let i = 0; i < lines.length; i++) if (lines[i].length > totalCols) totalCols = lines[i].length;
@@ -657,7 +721,7 @@ function updateSessionMeter() {
         const r = sel.getRangeAt(0).cloneRange();
         r.selectNodeContents(editor);
         r.setEnd(sel.getRangeAt(0).endContainer, sel.getRangeAt(0).endOffset);
-        const before = r.toString();
+        const before = cleanZwsp(r.toString());
         const bLines = before.split('\n');
         curRow = bLines.length;
         curCol = bLines[bLines.length - 1].length + 1;
@@ -673,6 +737,217 @@ function updateSessionMeter() {
         statsTimer = setTimeout(renderStats, 180);
       }
     }
+
+    // Font Engine (Document-wide + Inline/Cursor Toggle)
+    function setDocFont(key) {
+      const def = FONT_DEFS.find(f => f.key === key) || FONT_DEFS[0];
+      currentDocFont = def.key;
+      editor.classList.remove(...FONT_CLASSES);
+      editor.classList.add(def.cls);
+      safeStorage.set('transwrite_doc_font', def.key);
+
+      document.querySelectorAll('[data-doc-font]').forEach(btn => {
+        const mark = btn.querySelector('.font-mark');
+        if (mark) mark.textContent = btn.dataset.docFont === def.key ? '✓' : '';
+      });
+      document.getElementById('btn-bar-font').textContent = `Font: ${def.short}`;
+      syncScrollThumb();
+    }
+
+    function isFontSpan(el) {
+      return el && el.nodeType === 1 && (el.classList.contains('tw-font') || el.classList.contains('blood-font'));
+    }
+
+    function findParentFontSpan(node) {
+      let cur = node;
+      while (cur && cur !== editor) {
+        if (isFontSpan(cur)) return cur;
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+
+    function unwrapFontSpan(span) {
+      const parent = span.parentNode;
+      if (!parent) return;
+      while (span.firstChild) parent.insertBefore(span.firstChild, span);
+      parent.removeChild(span);
+    }
+
+    function unwrapNestedFontSpans(root) {
+      Array.from(root.querySelectorAll('.tw-font, .blood-font')).forEach(unwrapFontSpan);
+    }
+
+    function pruneEmptyFontSpans() {
+      Array.from(editor.querySelectorAll('.tw-font, .blood-font')).forEach(sp => {
+        if (!cleanZwsp(sp.textContent).length && !sp.querySelector('br')) {
+          sp.remove();
+        }
+      });
+    }
+
+    function exitFontSpan(span, sel) {
+      const hasRealText = cleanZwsp(span.textContent).length > 0;
+      const after = document.createTextNode('\u200B');
+      if (hasRealText) {
+        span.parentNode.insertBefore(after, span.nextSibling);
+      } else {
+        span.parentNode.replaceChild(after, span);
+      }
+      const r = document.createRange();
+      r.setStart(after, 1);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+
+    function applyInlineFont(key) {
+      const def = FONT_DEFS.find(f => f.key === key);
+      if (!def) return;
+      editor.focus();
+      restoreSelection();
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return;
+
+      if (range.isCollapsed) {
+        const curSpan = findParentFontSpan(range.startContainer);
+        if (curSpan) {
+          const sameFont = curSpan.classList.contains(def.cls) || (key === 'blood' && curSpan.classList.contains('blood-font'));
+          exitFontSpan(curSpan, sel);
+          if (sameFont) {
+            captureSelection();
+            saveDraft();
+            return;
+          }
+        }
+        const activeRange = sel.getRangeAt(0);
+        const span = document.createElement('span');
+        span.className = key === 'blood' ? 'tw-font font-blood blood-font' : `tw-font ${def.cls}`;
+        const zwsp = document.createTextNode('\u200B');
+        span.appendChild(zwsp);
+        activeRange.insertNode(span);
+        const next = document.createRange();
+        next.setStart(zwsp, 1);
+        next.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(next);
+      } else {
+        const startSpan = findParentFontSpan(range.startContainer);
+        const endSpan = findParentFontSpan(range.endContainer);
+        const sameSpan = startSpan && startSpan === endSpan;
+        const alreadySame = sameSpan && (startSpan.classList.contains(def.cls) || (key === 'blood' && startSpan.classList.contains('blood-font')));
+
+        const frag = range.extractContents();
+        unwrapNestedFontSpans(frag);
+
+        let afterSpan = null;
+        if (sameSpan) {
+          const afterRange = document.createRange();
+          afterRange.setStart(range.endContainer, range.endOffset);
+          afterRange.setEnd(startSpan, startSpan.childNodes.length);
+          const afterFrag = afterRange.extractContents();
+          if (cleanZwsp(afterFrag.textContent).length > 0) {
+            afterSpan = startSpan.cloneNode(false);
+            afterSpan.appendChild(afterFrag);
+            startSpan.parentNode.insertBefore(afterSpan, startSpan.nextSibling);
+          }
+        }
+
+        let insertTarget;
+        if (alreadySame) {
+          insertTarget = frag;
+        } else {
+          const span = document.createElement('span');
+          span.className = key === 'blood' ? 'tw-font font-blood blood-font' : `tw-font ${def.cls}`;
+          span.appendChild(frag);
+          insertTarget = span;
+        }
+
+        if (sameSpan) {
+          const parent = startSpan.parentNode;
+          const refNode = afterSpan || startSpan.nextSibling;
+          const marker = document.createTextNode('');
+          parent.insertBefore(marker, refNode);
+          parent.insertBefore(insertTarget, marker);
+          const next = document.createRange();
+          if (insertTarget.nodeType === 1) next.selectNodeContents(insertTarget);
+          else next.setStart(marker, 0);
+          next.collapse(false);
+          marker.remove();
+          sel.removeAllRanges();
+          sel.addRange(next);
+          if (!cleanZwsp(startSpan.textContent).length) startSpan.remove();
+        } else {
+          range.insertNode(insertTarget);
+          const next = document.createRange();
+          if (insertTarget.nodeType === 1) next.selectNodeContents(insertTarget);
+          else next.selectNodeContents(editor);
+          next.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(next);
+        }
+        pruneEmptyFontSpans();
+      }
+      captureSelection();
+      saveDraft();
+      updateStatus();
+    }
+
+    function clearInlineFontAtCursorOrSelection() {
+      applyCmd('removeFormat');
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return;
+
+      if (range.isCollapsed) {
+        const curSpan = findParentFontSpan(range.startContainer);
+        if (curSpan) exitFontSpan(curSpan, sel);
+      } else {
+        const startSpan = findParentFontSpan(range.startContainer);
+        const endSpan = findParentFontSpan(range.endContainer);
+        const sameSpan = startSpan && startSpan === endSpan;
+
+        if (sameSpan) {
+          const frag = range.extractContents();
+          unwrapNestedFontSpans(frag);
+          const afterRange = document.createRange();
+          afterRange.setStart(range.endContainer, range.endOffset);
+          afterRange.setEnd(startSpan, startSpan.childNodes.length);
+          const afterFrag = afterRange.extractContents();
+          let afterSpan = null;
+          if (cleanZwsp(afterFrag.textContent).length > 0) {
+            afterSpan = startSpan.cloneNode(false);
+            afterSpan.appendChild(afterFrag);
+            startSpan.parentNode.insertBefore(afterSpan, startSpan.nextSibling);
+          }
+          const parent = startSpan.parentNode;
+          const refNode = afterSpan || startSpan.nextSibling;
+          const marker = document.createTextNode('');
+          parent.insertBefore(marker, refNode);
+          parent.insertBefore(frag, marker);
+          const next = document.createRange();
+          next.setStart(marker, 0);
+          next.collapse(true);
+          marker.remove();
+          sel.removeAllRanges();
+          sel.addRange(next);
+          if (!cleanZwsp(startSpan.textContent).length) startSpan.remove();
+        } else {
+          Array.from(editor.querySelectorAll('.tw-font, .blood-font')).forEach(sp => {
+            if (range.intersectsNode(sp)) unwrapFontSpan(sp);
+          });
+        }
+        pruneEmptyFontSpans();
+      }
+      captureSelection();
+      saveDraft();
+      updateStatus();
+    }
+
+    setDocFont(currentDocFont);
 
     function setInitialText() {
       editor.innerHTML = `<p>${INITIAL_QUOTE}</p>`;
@@ -716,7 +991,7 @@ function updateSessionMeter() {
       root.setAttribute('aria-expanded', 'true');
       drop.classList.add('open');
       const rect = root.getBoundingClientRect();
-      const dropW = Math.max(255, drop.offsetWidth);
+      const dropW = Math.max(265, drop.offsetWidth);
       drop.style.left = Math.max(4, Math.min(rect.left, window.innerWidth - dropW - 8)) + 'px';
       drop.style.top = rect.bottom + 'px';
       activeMenuId = id;
@@ -888,7 +1163,7 @@ function updateSessionMeter() {
     }
 
     function renderStats() {
-      const raw = editor.innerText || '';
+      const raw = cleanZwsp(editor.innerText);
       const words = raw.match(/[A-Za-z0-9'-]+/g) || [];
       const letters = (raw.match(/[A-Za-z]/g) || []).length;
       const sentences = Math.max(words.length ? 1 : 0, (raw.match(/[.!?]+/g) || []).length);
@@ -1120,7 +1395,7 @@ function updateSessionMeter() {
         document.getElementById('spell-status').textContent = 'Checking local cache...';
         await hydrateCachedLexOnDemand();
       }
-      const tokens = (editor.innerText || '').match(/[A-Za-z']+/g) || [];
+      const tokens = cleanZwsp(editor.innerText).match(/[A-Za-z']+/g) || [];
       spellQueue = [];
       const seen = new Set();
       for (let i = 0; i < tokens.length; i++) {
@@ -1288,7 +1563,7 @@ function updateSessionMeter() {
       }
       restoreSelection();
       const selObj = window.getSelection();
-      const text = (selObj ? selObj.toString().trim() : '') || (editor.innerText || '').trim();
+      const text = cleanZwsp(selObj ? selObj.toString() : '').trim() || cleanZwsp(editor.innerText).trim();
       if (!text) return;
       const utt = new SpeechSynthesisUtterance(text);
       utt.pitch = 0.78; utt.rate = 0.94;
@@ -1389,10 +1664,10 @@ function updateSessionMeter() {
       a.remove();
       flashExportMeter('SAVED');
     }
-    
+
     function editorToMarkdown() {
       function walk(node) {
-        if (node.nodeType === 3) return node.nodeValue;
+        if (node.nodeType === 3) return cleanZwsp(node.nodeValue);
         if (node.nodeType !== 1) return '';
         const inner = Array.from(node.childNodes).map(walk).join('');
         const tag = node.tagName.toLowerCase();
@@ -1407,11 +1682,12 @@ function updateSessionMeter() {
     }
 
     function sanitizeAscii(str) {
-      return str.replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'")
+      return cleanZwsp(str).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...').replace(/[^\x20-\x7E\n]/g, ' ');
     }
 
     function collectStyledParagraphs() {
+      const docDef = FONT_DEFS.find(f => f.key === currentDocFont) || FONT_DEFS[0];
       const paras = []; let current = [];
       function walk(node, bold, italic) {
         if (node.nodeType === 3) {
@@ -1425,12 +1701,13 @@ function updateSessionMeter() {
         if (node.nodeType !== 1) return;
         const tag = node.tagName.toLowerCase();
         if (tag === 'br') { paras.push(current); current = []; return; }
-        const b = bold || tag === 'b' || tag === 'strong' || node.classList.contains('blood-font');
-        const it = italic || tag === 'i' || tag === 'em';
+        const b = bold || tag === 'b' || tag === 'strong' ||
+          node.classList.contains('blood-font') || node.classList.contains('font-blood') || node.classList.contains('font-cinzel');
+        const it = italic || tag === 'i' || tag === 'em' || node.classList.contains('font-victorian');
         Array.from(node.childNodes).forEach(ch => walk(ch, b, it));
         if (tag === 'p' || tag === 'div') { paras.push(current); current = []; }
       }
-      Array.from(editor.childNodes).forEach(ch => walk(ch, false, false));
+      Array.from(editor.childNodes).forEach(ch => walk(ch, docDef.boldPdf, docDef.italicPdf));
       if (current.length) paras.push(current);
       return paras;
     }
@@ -1546,39 +1823,6 @@ function updateSessionMeter() {
       saveDraft();
     }
 
-    function applyBloodSplatter() {
-      editor.focus();
-      restoreSelection();
-      const sel = window.getSelection();
-      if (!sel || !sel.rangeCount) return;
-      const range = sel.getRangeAt(0);
-      if (!editor.contains(range.commonAncestorContainer)) return;
-
-      const span = document.createElement('span');
-      span.className = 'blood-font';
-
-      if (range.isCollapsed) {
-        const zwsp = document.createTextNode('\u200B');
-        span.appendChild(zwsp);
-        range.insertNode(span);
-        const next = document.createRange();
-        next.setStart(zwsp, 1);
-        next.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(next);
-      } else {
-        span.appendChild(range.extractContents());
-        range.insertNode(span);
-        const next = document.createRange();
-        next.selectNodeContents(span);
-        next.collapse(false);
-        sel.removeAllRanges();
-        sel.addRange(next);
-      }
-      captureSelection();
-      saveDraft();
-    }
-
     document.getElementById('act-new').onclick = () => {
       editor.innerHTML = '<p><br></p>';
       document.getElementById('doc-name').textContent = '*(Untitled)';
@@ -1607,10 +1851,21 @@ function updateSessionMeter() {
       inp.click();
     };
 
-    document.getElementById('act-save-txt').onclick = () => downloadBlob(editor.innerText, 'text/plain', 'VS_TransWrite.txt');
+    document.getElementById('act-save-txt').onclick = () => downloadBlob(cleanZwsp(editor.innerText), 'text/plain', 'VS_TransWrite.txt');
     document.getElementById('act-export-md').onclick = () => downloadBlob(editorToMarkdown(), 'text/markdown', 'VS_TransWrite.md');
     document.getElementById('act-export-html').onclick = () => {
-      const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>VS_TransWrite</title><style>body{font-family:Courier New,monospace;max-width:72ch;margin:2rem auto;line-height:1.55;}</style></head><body>${editor.innerHTML}</body></html>`;
+      const def = FONT_DEFS.find(f => f.key === currentDocFont) || FONT_DEFS[0];
+      const exportCss =
+        `body{font-family:${def.css};max-width:72ch;margin:2rem auto;line-height:1.65;color:#111;}` +
+        `.tw-font:not(.font-blood):not(.blood-font){color:#111;text-shadow:none;letter-spacing:normal;}` +
+        `.font-courier{font-family:'Courier New',Courier,monospace;}` +
+        `.font-prime{font-family:'Courier Prime','Courier New',monospace;}` +
+        `.font-typewriter{font-family:'Special Elite','Courier New',monospace;letter-spacing:0.3px;}` +
+        `.font-amiga{font-family:'VT323','Courier New',monospace;font-size:1.2em;}` +
+        `.font-victorian{font-family:'IM Fell English',Georgia,serif;}` +
+        `.font-cinzel{font-family:'Cinzel',Georgia,serif;letter-spacing:0.4px;}` +
+        `.blood-font,.font-blood{font-family:'Nosifer','Impact','Times New Roman',serif;color:#b80010;letter-spacing:1px;text-shadow:0 2px 0 #000,1px 4px 2px rgba(180,0,16,0.75);}`;
+      const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>VS_TransWrite</title><link rel="stylesheet" href="${GOOGLE_FONTS_URL}"><style>${exportCss}</style></head><body class="${def.cls}">${cleanZwsp(editor.innerHTML)}</body></html>`;
       downloadBlob(doc, 'text/html', 'VS_TransWrite.html');
     };
     document.getElementById('act-export-pdf').onclick = exportRealPdf;
@@ -1651,28 +1906,27 @@ function updateSessionMeter() {
     document.getElementById('st-bold-off').onclick = () => setStyleState('bold', false);
     document.getElementById('st-ital-off').onclick = () => setStyleState('italic', false);
     document.getElementById('st-und-off').onclick = () => setStyleState('underline', false);
-    document.getElementById('st-blood').onclick = applyBloodSplatter;
+    document.getElementById('st-blood').onclick = () => applyInlineFont('blood');
+    document.getElementById('st-normal').onclick = clearInlineFontAtCursorOrSelection;
 
-    document.getElementById('st-normal').onclick = () => {
-      applyCmd('removeFormat');
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount) {
-        let node = sel.anchorNode;
-        while (node && node !== editor) {
-          if (node.nodeType === 1 && node.classList.contains('blood-font')) {
-            const after = document.createTextNode('\u200B');
-            node.parentNode.insertBefore(after, node.nextSibling);
-            const r = document.createRange();
-            r.setStart(after, 1);
-            r.collapse(true);
-            sel.removeAllRanges();
-            sel.addRange(r);
-            break;
-          }
-          node = node.parentNode;
-        }
-      }
-      captureSelection();
+    // Fonts Menu & Status-Bar Cycler Bindings
+    document.querySelectorAll('[data-doc-font]').forEach(btn => {
+      btn.onclick = () => {
+        setDocFont(btn.dataset.docFont);
+        editor.focus();
+        restoreSelection();
+      };
+    });
+    document.querySelectorAll('[data-inline-font]').forEach(btn => {
+      btn.onclick = () => applyInlineFont(btn.dataset.inlineFont);
+    });
+    document.getElementById('fnt-clear-all').onclick = () => {
+      Array.from(editor.querySelectorAll('.tw-font, .blood-font')).forEach(unwrapFontSpan);
+      saveDraft(); updateStatus();
+    };
+    document.getElementById('btn-bar-font').onclick = () => {
+      const idx = FONT_DEFS.findIndex(f => f.key === currentDocFont);
+      setDocFont(FONT_DEFS[(idx + 1) % FONT_DEFS.length].key);
     };
 
     document.getElementById('cur-top').onclick = () => {
