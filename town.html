@@ -145,7 +145,10 @@
       background: var(--dark); color: var(--paper);
       overflow: hidden; user-select: none; margin-top: 56px;
     }
-    #vortex { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+    #vortex {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; cursor: crosshair; touch-action: pan-y;
+    }
     .vortex-top {
       position: absolute; top: 24px; left: 24px; right: 24px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
@@ -274,7 +277,7 @@
       text-align: center; color: #777; margin-bottom: 24px;
     }
 
-    /* Two-column literary prose */
+    /* Two-column literary prose + structured essay styling */
     .prose {
       font-family: var(--serif);
       color: #d6d2c8;
@@ -284,17 +287,32 @@
       column-gap: 54px;
     }
     @media(max-width: 860px) { .prose { column-count: 1; } }
-    .prose h1, .prose h2, .prose h3 {
+    .prose.single-col {
+      column-count: 1 !important;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .prose h1, .prose h2 {
       font-family: var(--serif); color: #fff; margin: 1.2em 0 0.5em;
       font-weight: 400; column-span: all;
     }
     .prose h1 { font-size: 2.1em; border-bottom: 1px solid #2a2a2a; padding-bottom: 0.3em; }
     .prose h2 { font-size: 1.5em; }
+    .prose h3 {
+      font-family: var(--mono); font-size: 0.82em; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--red-soft);
+      margin: 1.4em 0 0.5em; font-weight: 400; break-after: avoid;
+    }
+    .prose strong { color: #fff; font-weight: 600; }
     .prose p { margin-bottom: 1.35em; break-inside: avoid-column; }
     .prose blockquote {
       border-left: 3px solid var(--red); background: var(--red-dim);
       padding: 0.6rem 1rem; margin: 1.4em 0; font-style: italic;
+      break-inside: avoid-column;
     }
+    .prose ul, .prose ol { margin: 0 0 1.35em 1.4em; }
+    .prose li { margin-bottom: 0.4em; break-inside: avoid-column; }
+    .prose hr { border: none; border-top: 1px solid #2a2a2a; margin: 1.6em 0; column-span: all; }
     .prose code { background: #1a1a1a; color: var(--red-soft); padding: 0.15em 0.4em; font-family: var(--mono); font-size: 0.8em; }
 
     .highlight { background-color: var(--red); color: #fff; padding: 1px 4px; font-weight: bold; }
@@ -333,6 +351,7 @@
       min-height: 96px; max-height: 360px; overflow-y: auto; font-size: 13px;
       white-space: pre-wrap; color: #e2e8f0; line-height: 1.7;
     }
+    #aiResponse code { background: #1a1a1a; color: var(--red-soft); padding: 1px 4px; }
 
     /* ---------- MODALS ---------- */
     .analytics-overlay {
@@ -363,10 +382,10 @@
 
     /* Print Typewriter Mode */
     @media print {
-      header, .vortex-hero, .marquee, .reader-toolbar, .research-bar, .research-plate, #analysis, footer, #ledger, #lexicon { display: none !important; }
+      header, .vortex-hero, .marquee, .reader-toolbar, .research-bar, .research-plate, #analysis, footer, #ledger, #lexicon, .pull-quote, .pull-note { display: none !important; }
       body, .case { background: #fff !important; color: #000 !important; font-family: "Courier New", Courier, monospace !important; }
       #readerMain, #content { display: block !important; }
-      .prose { color: #000 !important; column-count: 1 !important; }
+      .prose, .prose strong, .prose h1, .prose h2, .prose h3 { color: #000 !important; column-count: 1 !important; max-width: none !important; }
     }
   </style>
 </head>
@@ -387,7 +406,7 @@
       </nav>
       <div class="header-actions">
         <button id="guideToggle" type="button">Search Guide</button>
-        <button id="authToggle" type="button">Legacy Auth</button>
+        <button id="syncCityBtn" type="button" title="Re-fetch live feed from wordstar.nexus/city">Sync City</button>
         <a class="btn btn-solid" href="#reader">Open Reader</a>
       </div>
     </div>
@@ -400,15 +419,6 @@
       Exact: plain text, <code>"exact phrase"</code>, <code>word1 OR word2</code>, <code>-exclude</code> ·
       Fuzzy: typo-tolerant Fuse.js ·
       Keys: <kbd>←</kbd> <kbd>→</kbd> Entry · <kbd>R</kbd> Random · <kbd>N</kbd>/<kbd>P</kbd> Next/Prev Hit · <kbd>/</kbd> Search · <kbd>Esc</kbd> Close
-    </div>
-  </div>
-
-  <!-- LEGACY AUTH DRAWER -->
-  <div id="authDrawer" class="hdr-drawer">
-    <div class="wrap" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-      <span style="color:#9ca3af;"><strong>Legacy / unused:</strong> Town loads live from wordstar.nexus/city.</span>
-      <input type="password" id="ghTokenInput" placeholder="github_pat_... or ghp_..." style="max-width:280px; padding:6px 10px;" />
-      <button id="saveGhTokenBtn" class="dark-btn" type="button">Save &amp; Reload</button>
     </div>
   </div>
 </header>
@@ -432,7 +442,7 @@
     <div class="vortex-label">redWHITE // town</div>
     <div class="hint">
       <b>move</b> to disturb ·
-      <b>hold click</b> to draw inward &amp; <b>release</b> to scatter ·
+      <b>hold press</b> to draw inward &amp; <b>release</b> to scatter ·
       <b>drag</b> to spin · keys <b>[1] [2] [3]</b> morph geometry
     </div>
   </div>
@@ -442,14 +452,14 @@
 <!-- ================= MARQUEE ================= -->
 <div class="marquee"><div class="marquee-inner" id="marquee">
   RED AND WHITE <b>▲</b> TOWN READER <b>▲</b> LIVE FROM WORDSTAR.NEXUS/CITY <b>▲</b>
-  RESEARCH ARCHIVE <b>▲</b> EXACT &amp; FUZZY SEARCH <b>▲</b> LITERARY DIAGNOSTICS <b>▲</b>&nbsp;
+  DOUBLE DANCE ARCHIVE <b>▲</b> PROSE · AI EDITS · ASIDES · ESSAYS <b>▲</b>&nbsp;
 </div></div>
 
 <!-- ================= LIVE MANIFEST LEDGER ================= -->
 <section id="ledger">
   <div class="wrap">
     <div class="sec-label">Archive Ledger // Live Chapter Manifest</div>
-    <h2 class="sec-title" data-scramble>Every chapter pulled from the city settles into the ledger.</h2>
+    <h2 class="sec-title" data-scramble>Every chapter, edit, aside, and essay pulled from the city settles into the ledger.</h2>
     <div id="problemList">
       <div class="ledger-row">
         <span class="num">000</span>
@@ -471,7 +481,7 @@
       <span class="num">001 /</span>
       <div>
         <h3 data-hover-scramble>Word Volume &amp; Extremes</h3>
-        <p>Total manuscript word count, per-entry average, plus longest and shortest parsed chapters.</p>
+        <p>Total manuscript word count, per-entry average, plus longest and shortest parsed sections.</p>
       </div>
       <button id="anaWordsBtn" type="button">📊 Words</button>
     </div>
@@ -480,7 +490,7 @@
       <span class="num">002 /</span>
       <div>
         <h3 data-hover-scramble>Entity &amp; Character Scan</h3>
-        <p>Extracts the highest-frequency proper nouns and recurring figures across the loaded archive.</p>
+        <p>Extracts high-frequency proper nouns and recurring figures while filtering common sentence-starters.</p>
       </div>
       <button id="anaCharsBtn" type="button">👤 Chars</button>
     </div>
@@ -489,7 +499,7 @@
       <span class="num">003 /</span>
       <div>
         <h3 data-hover-scramble>3-Word Repetitions</h3>
-        <p>Detects recurrent three-word motifs, ticks, and echoes across chapters.</p>
+        <p>Detects recurrent three-word motifs, ticks, and echoes across chapters and AI responses.</p>
       </div>
       <button id="anaRepsBtn" type="button">🔁 Reps</button>
     </div>
@@ -498,7 +508,7 @@
       <span class="num">004 /</span>
       <div>
         <h3 data-hover-scramble>Timeline &amp; Tag Manifest</h3>
-        <p>Full sequential manifest with auto-detected tags and entry word counts.</p>
+        <p>Full sequential manifest with auto-detected double-dance tags and entry word counts.</p>
       </div>
       <button id="anaTimeBtn" type="button">⏰ Timeline</button>
     </div>
@@ -510,12 +520,12 @@
   <div class="wrap">
     <div class="sec-label">Manuscript Console // Live Feed</div>
     <h2 class="sec-title" data-scramble>red and white</h2>
-    <p class="case-kicker">Synced directly from the city spritz buffer. Research mode keeps the body veiled until opened.</p>
+    <p class="case-kicker">Synced directly from the city spritz buffers. Research mode keeps the body veiled until opened.</p>
 
     <!-- TOOLBAR -->
     <div class="reader-toolbar">
       <div class="search-wrap">
-        <input type="text" id="searchBox" placeholder='Search entries (e.g. water AND night, "exact phrase", -dream)...' />
+        <input type="text" id="searchBox" placeholder='Search entries (e.g. Scarlet AND Wuhan, "exact phrase", -dream)...' />
         <span id="searchStats"></span>
       </div>
 
@@ -543,13 +553,14 @@
         <span style="color:#777; font-size:10.5px; margin-left:auto;">[N] / [P]</span>
       </div>
 
-      <!-- Filter Badges -->
+      <!-- Double-Dance Filter Badges -->
       <div id="filterBtns" class="flex-wrap">
         <button class="dark-btn filter-btn filter-active" type="button" data-filter="all">ALL</button>
+        <button class="dark-btn filter-btn" type="button" data-filter="frontmatter">FRONTMATTER</button>
         <button class="dark-btn filter-btn" type="button" data-filter="chapters">CHAPTERS</button>
-        <button class="dark-btn filter-btn" type="button" data-filter="annotations">ANNOTATIONS</button>
-        <button class="dark-btn filter-btn" type="button" data-filter="hypothesis">HYPOTHESIS</button>
-        <button class="dark-btn filter-btn" type="button" data-filter="interlude">INTERLUDE</button>
+        <button class="dark-btn filter-btn" type="button" data-filter="annotations">AI EDITS</button>
+        <button class="dark-btn filter-btn" type="button" data-filter="asides">ASIDES</button>
+        <button class="dark-btn filter-btn" type="button" data-filter="essays">ESSAYS</button>
         <button class="dark-btn filter-btn" type="button" data-filter="chronology">CHRONOLOGY</button>
       </div>
 
@@ -565,7 +576,10 @@
       <span id="researchLabel" style="font-size:11.5px; color:#888; letter-spacing:0.08em; text-transform:uppercase;">
         research view · full text hidden
       </span>
-      <button id="textToggle" class="dark-btn" type="button" style="border-color:var(--red); color:#fff;">Show text</button>
+      <div class="flex-wrap">
+        <button id="colToggle" class="dark-btn" type="button" title="Switch 1-column / 2-column reading">1-Col</button>
+        <button id="textToggle" class="dark-btn" type="button" style="border-color:var(--red); color:#fff;">Show text</button>
+      </div>
     </div>
 
     <!-- STATUS -->
@@ -594,7 +608,7 @@
 <section id="analysis" style="background:#fff; border-top:1px solid var(--ink);">
   <div class="wrap">
     <div class="sec-label">Editorial Wire // AI Analysis</div>
-    <h2 class="sec-title" data-scramble>Interrogate the active chapter or the full outline.</h2>
+    <h2 class="sec-title" data-scramble>Interrogate the active section or the full outline.</h2>
 
     <div class="pricing-grid">
       <!-- AI Editor Card -->
@@ -627,7 +641,7 @@
             <button class="dark-btn context-btn" type="button" data-context="all">Outline</button>
             <button class="dark-btn context-btn" type="button" data-context="none">None</button>
           </div>
-          <p id="contextInfo" style="font-size:11px; color:#777;">Target: Current Entry (Sends content up to 4.5k chars)</p>
+          <p id="contextInfo" style="font-size:11px; color:#777;">Target: Current Entry (Sends content up to 28k chars)</p>
         </div>
 
         <div class="ai-field">
@@ -657,7 +671,7 @@
           <li id="specEntries">Entries Parsed: Loading…</li>
           <li id="specWords">Total Word Count: Loading…</li>
           <li>Search: Exact Boolean + Fuse.js Fuzzy</li>
-          <li>Mode: Research Veil + 2-Column Serif Prose</li>
+          <li>Mode: Research Veil + 1/2-Column Serif Prose</li>
           <li>Keys: ←/→ Entry · R Random · N/P Hit · / Search</li>
           <li>Print Mode: Courier New Typewriter (Ctrl+P)</li>
         </ul>
@@ -692,7 +706,9 @@
 
 <script>
   // --- CONTENT SOURCE SETUP ---
-  const CITY_URL = 'https://wordstar.nexus/city';
+  const CITY_URL = location.hostname.includes('wordstar.nexus')
+    ? '/city'
+    : 'https://wordstar.nexus/city';
   const LOCAL_PATH = './';
   const CONTENT_FILES = [
     '11-chapter-expanded.md',
@@ -700,14 +716,57 @@
     '43-51_batch_chapters.md'
   ];
 
-  const TAG_PATTERNS = {
-    all: /.*/,
-    chapters: /\[chapters\]|\bchapter(s)?\b|\blyric(s)?\b/i,
-    annotations: /\[annotations\]|\bannotation(s)?\b|\bpoem(s)?\b/i,
-    hypothesis: /\[hypothesis\]|\bhypothesis(es)?\b|\bfilm(s)?\b|\bmovie(s)?\b/i,
-    interlude: /\[interlude\]|\binterlude(s)?\b|\bbook(s)?\b|\breading\b/i,
-    chronology: /\[chronology\]|\bchronology(ies)?\b|\bdream(s)?\b|\bdreamt\b/i
+  // Double-dance taxonomy: matches section titles, header/subtitle zone, OR explicit [bracket] markers
+  const TAG_RULES = {
+    frontmatter: {
+      title: /\b(?:preface|prelude|prologue|foreword|frontmatter)\b/i,
+      bracket: /\[(?:frontmatter|preface|prelude|prologue)\]/i
+    },
+    chapters: {
+      title: /\bchapter/i,
+      bracket: /\[chapters?\]/i
+    },
+    annotations: {
+      title: /\b(?:ai\s*edit|edit|annotation|explanation|commentary|mirror|notes?)\b/i,
+      bracket: /\[(?:annotations?|ai[- ]?edit|edit|explanation|commentary|mirror)\]/i
+    },
+    asides: {
+      title: /\b(?:aside|interlude|digression)\b/i,
+      bracket: /\[(?:asides?|interludes?|digression)\]/i
+    },
+    essays: {
+      title: /\b(?:essay|theory|reaction|hypothesis|addendum|afterword|postscript|phenomenological|report|reflection)\b/i,
+      bracket: /\[(?:essays?|theory|reaction|hypothesis|addendum|afterword|reflection)\]/i,
+      header: /\b(?:by ai assistant|a reflection on|phenomenological report)\b/i
+    },
+    chronology: {
+      title: /\b(?:chronology|timeline|ledger)\b/i,
+      bracket: /\[(?:chronology|timeline)\]/i
+    }
   };
+
+  const TAG_LABELS = {
+    frontmatter: 'FRONTMATTER',
+    chapters: 'CHAPTER',
+    annotations: 'AI EDIT',
+    asides: 'ASIDE',
+    essays: 'ESSAY',
+    chronology: 'CHRONOLOGY'
+  };
+
+  // Stopwords for Entity / Character Scan (sentence-starters & common non-entities)
+  const ENTITY_STOPWORDS = new Set([
+    'The', 'And', 'But', 'For', 'Not', 'You', 'She', 'He', 'They', 'We', 'Her', 'His', 'Its', 'Our',
+    'This', 'That', 'These', 'Those', 'Here', 'There', 'Where', 'When', 'What', 'Why', 'How', 'Who',
+    'After', 'Before', 'Later', 'Yet', 'Still', 'Some', 'Many', 'Every', 'Other', 'Others', 'Another',
+    'Simultaneously', 'Objects', 'Maybe', 'Hardly', 'Give', 'Toss', 'Read', 'Cut', 'Late', 'Tall',
+    'Chapter', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+    'Initial', 'Reality', 'End', 'Part', 'Section', 'Note', 'Notes', 'Straight', 'Prelude', 'Preface',
+    'Introduction', 'Conclusion', 'Epilogue', 'Characteristics', 'Implications', 'Technical', 'Literary',
+    'Processing', 'Expanding', 'Current', 'Near', 'Far', 'Classical', 'Quantum'
+  ]);
 
   // --- STATE ---
   let entries = [];
@@ -745,6 +804,7 @@
   const readerMain = document.getElementById('readerMain');
   const researchPlate = document.getElementById('researchPlate');
   const researchLabel = document.getElementById('researchLabel');
+  const colToggle = document.getElementById('colToggle');
   const textToggle = document.getElementById('textToggle');
   const plateShowBtn = document.getElementById('plateShowBtn');
   const matchNav = document.getElementById('matchNav');
@@ -753,10 +813,7 @@
   const nextMatchBtn = document.getElementById('nextMatchBtn');
   const guideToggle = document.getElementById('guideToggle');
   const searchGuide = document.getElementById('searchGuide');
-  const authToggle = document.getElementById('authToggle');
-  const authDrawer = document.getElementById('authDrawer');
-  const ghTokenInput = document.getElementById('ghTokenInput');
-  const saveGhTokenBtn = document.getElementById('saveGhTokenBtn');
+  const syncCityBtn = document.getElementById('syncCityBtn');
   const apiKeyInput = document.getElementById('apiKeyInput');
   const modelSelect = document.getElementById('modelSelect');
   const aiInput = document.getElementById('aiInput');
@@ -774,23 +831,28 @@
       .replace(/'/g, '&#39;');
   }
 
-  // Load saved tokens
-  if (localStorage.getItem('rw_gh_token')) ghTokenInput.value = localStorage.getItem('rw_gh_token');
+  // Load saved AI key
   if (localStorage.getItem('rw_ai_key')) apiKeyInput.value = localStorage.getItem('rw_ai_key');
   apiKeyInput.addEventListener('input', (e) => localStorage.setItem('rw_ai_key', e.target.value.trim()));
 
-  saveGhTokenBtn.addEventListener('click', () => {
-    localStorage.setItem('rw_gh_token', ghTokenInput.value.trim());
-    loadAndParseContent();
-  });
-
-  authToggle.addEventListener('click', () => {
-    authDrawer.style.display = authDrawer.style.display === 'block' ? 'none' : 'block';
-    searchGuide.style.display = 'none';
-  });
   guideToggle.addEventListener('click', () => {
     searchGuide.style.display = searchGuide.style.display === 'block' ? 'none' : 'block';
-    authDrawer.style.display = 'none';
+  });
+
+  syncCityBtn.addEventListener('click', async () => {
+    syncCityBtn.disabled = true;
+    syncCityBtn.textContent = 'Syncing…';
+    await loadAndParseContent();
+    syncCityBtn.textContent = 'Synced ✓';
+    setTimeout(() => {
+      syncCityBtn.textContent = 'Sync City';
+      syncCityBtn.disabled = false;
+    }, 1200);
+  });
+
+  colToggle.addEventListener('click', () => {
+    const isSingle = contentDiv.classList.toggle('single-col');
+    colToggle.textContent = isSingle ? '2-Col' : '1-Col';
   });
 
   function setTextVisibility(show) {
@@ -814,19 +876,31 @@
     const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
     const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     document.getElementById('readingProgress').style.width = (height > 0 ? (winScroll / height) * 100 : 0) + '%';
-  });
+  }, { passive: true });
 
-  // --- CONTENT FETCHER ---
+  // --- CONTENT FETCHER (SUPPORTS DUAL-SPRITZ CITY PAGE) ---
   async function fetchCityManuscript() {
     try {
-      const res = await fetch(CITY_URL);
+      const res = await fetch(CITY_URL, { cache: 'no-store' });
       if (!res.ok) return null;
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      const ta = doc.querySelector('#spritz_words');
-      if (ta && ta.textContent.trim()) return ta.textContent;
+
+      const chunks = [];
+      const fmPreface = doc.querySelector('#frontmatter-preface');
+      const fmPrelude = doc.querySelector('#frontmatter-prelude');
+      const miniTa = doc.querySelector('#mini_spritz_words');
+      const mainTa = doc.querySelector('#spritz_words');
+
+      if (fmPreface && fmPreface.textContent.trim()) chunks.push(fmPreface.textContent.trim());
+      if (fmPrelude && fmPrelude.textContent.trim()) chunks.push(fmPrelude.textContent.trim());
+      if (!chunks.length && miniTa && miniTa.textContent.trim()) chunks.push(miniTa.textContent.trim());
+      if (mainTa && mainTa.textContent.trim()) chunks.push(mainTa.textContent.trim());
+
+      if (chunks.length) return chunks.join('\n\n');
+
       const any = doc.querySelector('textarea');
-      if (any && any.textContent.trim().length > 200) return any.textContent;
+      if (any && any.textContent.trim().length > 200) return any.textContent.trim();
     } catch (_) { /* ignore */ }
     return null;
   }
@@ -844,28 +918,49 @@
     if (!raw || !raw.trim()) return [];
     const text = raw.replace(/\r\n/g, '\n').trim();
 
-    const chapterRegex = /(?=^#\s+Red\s+White\s*[–-]\s*Chapter\s+.+$)/gim;
-    let parts = text.split(chapterRegex).map(p => p.trim()).filter(Boolean);
+    // Splits on Markdown H1s (# Heading / #straight / #jack&jill)
+    // AND standalone raw chapter headings ("chapter two", "chapter two and a half", "chapterthirtythree", "CHAPTER four")
+    const splitRegex = /(?=^(?:#(?:\s+\S|(?:straight|jack&jill)\b).+|chapter\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[\w\s\u2013\u2014:.-]{0,55})\s*$)/gim;
 
-    if (parts.length <= 1) {
-      parts = text.split(/—\s*end of chapter\s+[^—]+\s*—/i).map(p => p.trim()).filter(Boolean);
-    }
-    if (parts.length <= 1) {
-      const fallbackSplit = text.split(/(?=^chapter\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b.*$)/gim).map(p => p.trim()).filter(Boolean);
-      if (fallbackSplit.length > 1) parts = fallbackSplit;
-    }
-    if (parts.length === 0) parts = [text];
+    let parts = text.split(splitRegex).map(p => p.trim()).filter(Boolean);
+    if (!parts.length) parts = [text];
 
     return parts.map((content, i) => {
-      let title = `Chapter ${i + 1}`;
+      let title = `Section ${i + 1}`;
       const firstLine = content.split('\n').find(l => l.trim());
       if (firstLine) {
-        const m = firstLine.match(/^#\s+(.+)/);
+        const m = firstLine.match(/^#(?!#)\s*(.+)/);
         if (m) title = m[1].trim();
         else if (firstLine.length < 80) title = firstLine.trim();
       }
       return { id: i, date: title, content, tags: [] };
     });
+  }
+
+  function detectTags(entry) {
+    entry.tags = [];
+    const headerZone = entry.content.slice(0, 360);
+    const isAiExpansion =
+      /\b(?:ai[- ]expanded|ai[- ]edit|ai[- ]rewrite|expanded version)\b/i.test(headerZone) ||
+      TAG_RULES.annotations.title.test(entry.date) ||
+      TAG_RULES.annotations.bracket.test(entry.content);
+
+    for (const tag in TAG_RULES) {
+      if (tag === 'annotations') continue;
+      if (tag === 'chapters' && isAiExpansion) continue; // Keep AI expansions cleanly under AI EDITS
+      const rule = TAG_RULES[tag];
+      if (
+        rule.title.test(entry.date) ||
+        rule.bracket.test(entry.content) ||
+        (rule.header && rule.header.test(headerZone))
+      ) {
+        entry.tags.push(tag);
+      }
+    }
+    if (isAiExpansion) entry.tags.unshift('annotations');
+    if (!entry.tags.length && /\/IR\s*[–-]\s*Initial Reality/i.test(entry.content)) {
+      entry.tags.push('chapters');
+    }
   }
 
   function renderLedgerAndSpecs(source) {
@@ -875,12 +970,12 @@
     listEl.innerHTML = entries.map((e, i) => {
       const words = e.content.trim().split(/\s+/).filter(Boolean).length;
       totalWords += words;
-      const tag = (e.tags[0] || 'CHAPTER').toUpperCase();
+      const primaryTag = e.tags[0] ? (TAG_LABELS[e.tags[0]] || e.tags[0].toUpperCase()) : 'ENTRY';
       return `
         <div class="ledger-row" data-entry-id="${e.id}">
           <span class="num">${String(i + 1).padStart(3, '0')}</span>
           <span>${escapeHtml(e.date)}</span>
-          <span class="meta">${escapeHtml(tag)} · <b>${words.toLocaleString()} WORDS</b></span>
+          <span class="meta">${escapeHtml(primaryTag)} · <b>${words.toLocaleString()} WORDS</b></span>
         </div>`;
     }).join('');
 
@@ -919,7 +1014,7 @@
           if (t) localParts.push(t);
         }
         if (localParts.length) {
-          raw = localParts.join('\n\n---\n\n');
+          raw = localParts.join('\n\n');
           source = 'local';
         }
       }
@@ -936,7 +1031,7 @@
 
       const parsed = parseManuscript(raw);
       if (!parsed.length) {
-        loadingDiv.innerHTML = '<p style="color:var(--red-soft);">Manuscript loaded but no chapters could be parsed.</p>';
+        loadingDiv.innerHTML = '<p style="color:var(--red-soft);">Manuscript loaded but no sections could be parsed.</p>';
         return;
       }
 
@@ -948,17 +1043,13 @@
       setTextVisibility(textVisible);
       renderLedgerAndSpecs(source);
       rebuildFuse();
-      showEntry(entries[0].id, false);
+
+      const pool = getFilteredEntries();
+      if (pool.length) showEntry(pool[0].id, false);
+      else showEntry(entries[0].id, false);
       buildDateIndex();
     } catch (err) {
       loadingDiv.innerHTML = `<p style="color:var(--red-soft);">Error loading content: ${escapeHtml(err.message)}</p>`;
-    }
-  }
-
-  function detectTags(entry) {
-    for (const tag in TAG_PATTERNS) {
-      if (tag === 'all') continue;
-      if (TAG_PATTERNS[tag].test(entry.content)) entry.tags.push(tag);
     }
   }
 
@@ -1033,7 +1124,15 @@
     if (!e) return;
     currentIndex = e.id;
 
-    contentDiv.innerHTML = marked.parse(e.content);
+    // Strip redundant leading title line (# or raw chapter line) so it isn't duplicated under entryInfo
+    const lines = e.content.split('\n');
+    const firstTrim = lines[0]?.trim() || '';
+    const isTitleLine = /^#(?!#)/.test(firstTrim) || firstTrim.toLowerCase() === e.date.toLowerCase();
+    const bodyMd = (lines.length > 1 && isTitleLine)
+      ? lines.slice(1).join('\n').trim()
+      : e.content;
+
+    contentDiv.innerHTML = marked.parse(bodyMd);
     if (isSearching && searchQuery) highlightElementText(contentDiv, searchQuery);
 
     const pool = isSearching ? searchResults : getFilteredEntries();
@@ -1041,7 +1140,7 @@
     const wordCount = e.content.trim().split(/\s+/).filter(Boolean).length;
 
     const tagsHtml = e.tags.map(t =>
-      `<span style="padding:2px 7px; border:1px solid ${t === currentFilter ? 'var(--red)' : '#333'}; color:${t === currentFilter ? 'var(--red-soft)' : '#888'}; font-size:10.5px;">${escapeHtml(t.toUpperCase())}</span>`
+      `<span style="padding:2px 7px; border:1px solid ${t === currentFilter ? 'var(--red)' : '#333'}; color:${t === currentFilter ? 'var(--red-soft)' : '#888'}; font-size:10.5px;">${escapeHtml(TAG_LABELS[t] || t.toUpperCase())}</span>`
     ).join(' ');
 
     entryInfo.innerHTML = `
@@ -1079,6 +1178,9 @@
     if (isSearching && matchEls.length > 0) {
       matchNav.style.display = 'flex';
       matchCounter.textContent = `hit ${matchIndex + 1}/${matchEls.length}`;
+    } else if (isSearching && searchMode === 'fuzzy' && searchResults.length > 0) {
+      matchNav.style.display = 'flex';
+      matchCounter.textContent = 'fuzzy match';
     } else if (isSearching) {
       matchNav.style.display = 'flex';
       matchCounter.textContent = 'hit 0/0';
@@ -1098,7 +1200,9 @@
   }
 
   function navigateMatch(dir) {
-    if (!isSearching || !matchEls.length) {
+    if (!isSearching) return;
+    if (!textVisible) setTextVisibility(true);
+    if (!matchEls.length) {
       pendingMatchTarget = dir === 'prev' ? 'last' : 'first';
       navigateEntries(dir);
       return;
@@ -1198,11 +1302,12 @@
     pool.forEach(e => {
       const div = document.createElement('div');
       div.style.cssText = `padding:8px 10px; border-bottom:1px solid #1f1f1f; cursor:pointer; font-size:12px; ${e.id === currentIndex ? 'background:#181818; border-left:3px solid var(--red);' : ''}`;
-      const snippet = e.content.replace(/<[^>]*>/g, '').substring(0, 75).replace(/\n/g, ' ') + '...';
+      const snippet = e.content.replace(/^.*\n?/, '').replace(/<[^>]*>/g, '').substring(0, 75).replace(/\n/g, ' ') + '...';
+      const badge = e.tags[0] ? (TAG_LABELS[e.tags[0]] || e.tags[0].toUpperCase()) : 'ENTRY';
       div.innerHTML = `
         <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
           <strong style="color:#eee;">${escapeHtml(e.date)}</strong>
-          <span style="font-size:10.5px; color:var(--red-soft); text-transform:uppercase;">${escapeHtml(e.tags[0] || 'ENTRY')}</span>
+          <span style="font-size:10.5px; color:var(--red-soft); text-transform:uppercase;">${escapeHtml(badge)}</span>
         </div>
         <div style="color:#777; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(snippet)}</div>
       `;
@@ -1277,18 +1382,32 @@
   document.getElementById('anaCharsBtn').addEventListener('click', () => {
     if (!entries.length) return;
     const counts = new Map();
+    const midSentence = new Set();
+
     entries.forEach(e => {
-      const matches = e.content.match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b/g);
-      if (matches) {
-        matches.forEach(name => {
-          if (name.length > 2 && !['The', 'And', 'But', 'For', 'Not', 'You', 'She', 'He', 'They', 'Chapter'].includes(name)) {
-            counts.set(name, (counts.get(name) || 0) + 1);
-          }
-        });
+      const body = e.content.replace(/^#.*$/gm, '');
+      const regex = /([^\n.!?“”"\u2014]?\s*)(\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b)/g;
+      let m;
+      while ((m = regex.exec(body)) !== null) {
+        const prev = m[1];
+        const name = m[2].trim();
+        if (name.length <= 2 || ENTITY_STOPWORDS.has(name)) continue;
+        const firstWord = name.split(' ')[0];
+        if (ENTITY_STOPWORDS.has(firstWord) && name.includes(' ')) continue;
+
+        counts.set(name, (counts.get(name) || 0) + 1);
+        if (prev && /[,;:a-z0-9]/.test(prev)) midSentence.add(name);
       }
     });
-    const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 20);
-    showAnalyticsModal('ENTITY & CHARACTER SCAN', top.map(([k, v], i) => `${i + 1}. ${k}: ${v} mentions`).join('\n') || 'None found.');
+
+    const top = Array.from(counts.entries())
+      .filter(([name, c]) => midSentence.has(name) || c >= 2 || name.includes(' '))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 22);
+
+    showAnalyticsModal('ENTITY & CHARACTER SCAN',
+      top.map(([k, v], i) => `${i + 1}. ${k}: ${v} mention${v === 1 ? '' : 's'}`).join('\n') || 'None found.'
+    );
   });
 
   document.getElementById('anaRepsBtn').addEventListener('click', () => {
@@ -1305,7 +1424,11 @@
 
   document.getElementById('anaTimeBtn').addEventListener('click', () => {
     if (!entries.length) return;
-    const list = entries.map((e, i) => `${i + 1}. [${e.tags.join('/') || 'ENTRY'}] ${e.date} (${e.content.trim().split(/\s+/).filter(Boolean).length} words)`).join('\n');
+    const list = entries.map((e, i) => {
+      const tags = e.tags.map(t => TAG_LABELS[t] || t.toUpperCase()).join('/') || 'ENTRY';
+      const w = e.content.trim().split(/\s+/).filter(Boolean).length;
+      return `${i + 1}. [${tags}] ${e.date} (${w.toLocaleString()} words)`;
+    }).join('\n');
     showAnalyticsModal('TIMELINE & MANIFEST', list);
   });
 
@@ -1333,9 +1456,9 @@
       let contextText = '';
       if (aiContext === 'current' && entries.length) {
         const cur = entries.find(x => x.id === currentIndex);
-        if (cur) contextText = `CURRENT ENTRY (${cur.date}):\n${cur.content.substring(0, 4500)}\n\n---\n\n`;
+        if (cur) contextText = `CURRENT ENTRY (${cur.date}):\n${cur.content.substring(0, 28000)}\n\n---\n\n`;
       } else if (aiContext === 'all' && entries.length) {
-        const list = entries.map(e => `- ${e.date} (Tags: ${e.tags.join(', ')})`).join('\n');
+        const list = entries.map(e => `- ${e.date} (Tags: ${e.tags.map(t => TAG_LABELS[t] || t).join(', ') || 'ENTRY'})`).join('\n');
         contextText = `ARCHIVE OUTLINE:\n${list}\n\n---\n\n`;
       }
 
@@ -1363,7 +1486,7 @@
             { role: 'user', content: contextText + prompt }
           ],
           temperature: 0.6,
-          max_tokens: 1500
+          max_tokens: 1800
         })
       });
 
@@ -1375,7 +1498,9 @@
       const data = await res.json();
       const rawReply = data.choices?.[0]?.message?.content || '(No response text returned.)';
       const formatted = escapeHtml(rawReply)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--red-soft)">$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/\n/g, '<br>');
       aiResponseDiv.innerHTML = formatted;
       aiSubStatus.textContent = 'Transmission complete.';
@@ -1454,8 +1579,8 @@
     e.target.classList.add('filter-active');
     aiContext = e.target.dataset.context;
     const desc = {
-      current: 'Target: Current Entry (Sends content up to 4.5k chars)',
-      all: 'Target: Archive Outline (Titles and tags)',
+      current: 'Target: Current Entry (Sends content up to 28k chars)',
+      all: 'Target: Archive Outline (Titles and double-dance tags)',
       none: 'Target: Standalone query without context'
     };
     contextInfo.textContent = desc[aiContext];
@@ -1463,6 +1588,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (!e || !e.key) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Never hijack Ctrl+P, Cmd+R, etc.
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
       if (e.key === 'Escape') document.activeElement.blur();
       return;
@@ -1478,11 +1604,12 @@
       document.querySelector('.analytics-modal')?.remove();
       document.querySelector('.analytics-overlay')?.remove();
       dateNav.style.display = 'none';
+      searchGuide.style.display = 'none';
       isIndexVisible = false;
     }
   });
 
-  // --- KINETIC TYPOGRAPHY (MARQUEE, SCRAMBLE, SWIRL) ---
+  // --- KINETIC TYPOGRAPHY (MARQUEE, SCRAMBLE, IDLE-SLEEP SWIRL) ---
   const mq = document.getElementById('marquee');
   mq.innerHTML += mq.innerHTML;
 
@@ -1525,6 +1652,28 @@
   function makeSwirl(el) {
     const chars = splitChars(el);
     const st = chars.map(() => ({ x: 0, y: 0, tx: 0, ty: 0, rot: 0, trot: 0 }));
+    let rafId = null;
+
+    function wake() {
+      if (!rafId) rafId = requestAnimationFrame(loop);
+    }
+
+    function loop() {
+      let moving = false;
+      chars.forEach((c, i) => {
+        const s = st[i];
+        s.x += (s.tx - s.x) * 0.11;
+        s.y += (s.ty - s.y) * 0.11;
+        s.rot += (s.trot - s.rot) * 0.11;
+        if (Math.abs(s.tx - s.x) > 0.08 || Math.abs(s.ty - s.y) > 0.08 || Math.abs(s.trot - s.rot) > 0.08) {
+          moving = true;
+        } else {
+          s.x = s.tx; s.y = s.ty; s.rot = s.trot;
+        }
+        c.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.rot.toFixed(1)}deg)`;
+      });
+      rafId = moving ? requestAnimationFrame(loop) : null;
+    }
 
     el.addEventListener('mousemove', e => {
       const r = el.getBoundingClientRect();
@@ -1543,8 +1692,14 @@
           st[i].trot = (dx / d) * f * 42;
         }
       });
+      wake();
     });
-    el.addEventListener('mouseleave', () => st.forEach(s => { s.tx = s.ty = 0; s.trot = 0; }));
+
+    el.addEventListener('mouseleave', () => {
+      st.forEach(s => { s.tx = s.ty = 0; s.trot = 0; });
+      wake();
+    });
+
     el.addEventListener('click', () => {
       st.forEach(s => {
         const a = Math.random() * Math.PI * 2;
@@ -1553,19 +1708,12 @@
         s.ty = Math.sin(a) * d;
         s.trot = (Math.random() - 0.5) * 200;
       });
-      setTimeout(() => st.forEach(s => { s.tx = s.ty = 0; s.trot = 0; }), 320);
+      wake();
+      setTimeout(() => {
+        st.forEach(s => { s.tx = s.ty = 0; s.trot = 0; });
+        wake();
+      }, 320);
     });
-
-    (function loop() {
-      chars.forEach((c, i) => {
-        const s = st[i];
-        s.x += (s.tx - s.x) * 0.11;
-        s.y += (s.ty - s.y) * 0.11;
-        s.rot += (s.trot - s.rot) * 0.11;
-        c.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.rot.toFixed(1)}deg)`;
-      });
-      requestAnimationFrame(loop);
-    })();
   }
 
   document.querySelectorAll('[data-hover-scramble]').forEach(h => {
@@ -1595,7 +1743,7 @@
   }, { threshold: 0.35 });
   document.querySelectorAll('[data-scramble]').forEach(el => io.observe(el));
 
-  // --- INTERACTIVE VORTEX HERO ---
+  // --- INTERACTIVE VORTEX HERO (POINTER EVENTS + AUTO-PAUSE OFF-SCREEN) ---
   (function () {
     const canvas = document.getElementById('vortex');
     if (!canvas) return;
@@ -1607,6 +1755,8 @@
     let globalAngle = 0;
     let globalAngularVel = 0.00075;
     let flashIntensity = 0;
+    let vortexVisible = true;
+    let vortexRaf = null;
     const mouse = { x: -9999, y: -9999, down: false, lastAngle: 0 };
 
     function resize() {
@@ -1649,7 +1799,6 @@
           c.depth = Math.min(1, step * 1.15);
         });
       } else if (mode === 'triangle') {
-        // 3 concentric triangles echoing the red .mark emblem
         const layers = 3;
         const perLayer = Math.ceil(TOTAL / layers);
         chars.forEach((c, i) => {
@@ -1691,20 +1840,21 @@
     });
 
     window.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (e.key === '1') setMode('spiral');
       if (e.key === '2') setMode('triangle');
       if (e.key === '3') setMode('grid');
     });
 
-    canvas.addEventListener('mousedown', e => {
+    canvas.addEventListener('pointerdown', e => {
       const r = canvas.getBoundingClientRect();
       mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
       mouse.down = true;
       mouse.lastAngle = Math.atan2(mouse.y - cy, mouse.x - cx);
     });
 
-    canvas.addEventListener('mousemove', e => {
+    canvas.addEventListener('pointermove', e => {
       const r = canvas.getBoundingClientRect();
       const nx = e.clientX - r.left, ny = e.clientY - r.top;
       if (mouse.down) {
@@ -1735,11 +1885,13 @@
       }
     }
 
-    window.addEventListener('mouseup', releaseTrigger);
-    canvas.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; mouse.down = false; });
+    window.addEventListener('pointerup', releaseTrigger);
+    window.addEventListener('pointercancel', releaseTrigger);
+    canvas.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; mouse.down = false; });
 
     let last = performance.now();
     function frame(now) {
+      if (!vortexVisible) { vortexRaf = null; return; }
       const dt = Math.min((now - last) / 16.6, 3);
       last = now;
       ctx.clearRect(0, 0, W, H);
@@ -1811,12 +1963,21 @@
         ctx.fillText(ch, 0, 0);
         ctx.restore();
       }
-      requestAnimationFrame(frame);
+      vortexRaf = requestAnimationFrame(frame);
     }
+
+    const vortexIO = new IntersectionObserver(list => {
+      vortexVisible = list[0]?.isIntersecting ?? true;
+      if (vortexVisible && !vortexRaf) {
+        last = performance.now();
+        vortexRaf = requestAnimationFrame(frame);
+      }
+    }, { threshold: 0.01 });
 
     window.addEventListener('resize', resize);
     resize();
-    requestAnimationFrame(frame);
+    vortexIO.observe(canvas);
+    vortexRaf = requestAnimationFrame(frame);
   })();
 
   // Boot
