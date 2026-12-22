@@ -20,10 +20,12 @@
   <!-- Set theme before first paint so splash shutters match immediately -->
   <script>
     (function () {
-      var saved = localStorage.getItem("theme");
-      if (saved === "dark" || saved === "light") {
-        document.documentElement.setAttribute("data-theme", saved);
-      }
+      try {
+        var saved = localStorage.getItem("theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
     })();
   </script>
 
@@ -71,8 +73,12 @@
       --shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
     }
 
-    /* Original ten.html highlight color */
-    ::selection,
+    /* Separate blocks so browsers don't discard ::selection */
+    ::selection {
+      background: var(--red);
+      color: var(--black);
+      text-shadow: none;
+    }
     ::-moz-selection {
       background: var(--red);
       color: var(--black);
@@ -208,7 +214,7 @@
     .icon-btn:hover { border-color: var(--ink); transform: translateY(-1px); }
     @media (min-width: 860px) { .topbar-links { display: flex; } }
 
-    /* Hero — clean natural images (zero FX) */
+    /* Hero */
     .hero-wrap { padding: 86px clamp(14px, 3vw, 32px) 0; }
     .hero {
       position: relative; max-width: 1380px; margin: 0 auto;
@@ -290,7 +296,7 @@
     }
 
     /* Two volumes */
-    .volumes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .volumes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; }
     .volume-card {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md);
       overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow);
@@ -315,7 +321,7 @@
     }
 
     /* Chapters */
-    .chapter-tabs { display: flex; gap: 8px; }
+    .chapter-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .tab-btn {
       padding: 8px 18px; border-radius: 999px; border: 1px solid var(--border);
       font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft);
@@ -342,7 +348,7 @@
     }
     .reader-inner {
       max-width: 68ch; margin: 0 auto; font-family: "Newsreader", Georgia, serif;
-      font-size: clamp(1.08rem, 1.4vw, 1.2rem); line-height: 1.82;
+      font-size: clamp(1.08rem, 1.4vw, 1.2rem); line-height: 1.82; color: var(--ink);
     }
     .reader-inner h3 {
       font-family: "Plus Jakarta Sans", sans-serif; font-size: 0.78rem; font-weight: 700;
@@ -350,34 +356,50 @@
     }
     .reader-inner h4 {
       font-family: "Instrument Serif", Georgia, serif; font-size: clamp(1.8rem, 3vw, 2.5rem);
-      font-weight: 400; line-height: 1.1; margin-bottom: 24px;
+      font-weight: 400; line-height: 1.1; margin-bottom: 8px;
     }
+    .book-subtitle {
+      font-family: "Instrument Serif", Georgia, serif; font-style: italic;
+      font-size: 1.35rem; color: var(--ink-soft); margin-bottom: 18px;
+    }
+    .book-lead {
+      font-style: italic; color: var(--ink-soft); margin-bottom: 28px;
+    }
+    .ch-marker {
+      font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400;
+      font-size: 1.9rem; line-height: 1; color: var(--accent);
+      margin: 2.2em 0 0.75em; padding-top: 0.6em; border-top: 1px solid var(--border);
+    }
+    .ch-marker:first-of-type { margin-top: 1.2em; }
     .reader-inner p + p { margin-top: 1.1em; }
     .dropcap::first-letter {
       font-family: "Instrument Serif", Georgia, serif; font-size: 3.9rem; line-height: 0.78;
       float: left; padding: 6px 10px 0 0; color: var(--accent);
     }
-    /* Clean drop-in wrapper if pasting raw <pre> prose straight from ten.html */
     .story-pre {
       white-space: pre-wrap;
       font-family: "Newsreader", Georgia, serif;
       font-size: inherit;
       line-height: inherit;
-      margin-top: 1.1em;
+      color: var(--ink);
+      tab-size: 2;
+      -moz-tab-size: 2;
+      overflow-wrap: break-word;
     }
     .story-pre img {
       border-radius: var(--radius-md);
-      margin: 24px auto;
+      margin: 28px auto;
       max-width: 100%;
       height: auto;
     }
-    .reader-divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
-    .reader-note {
-      margin-top: 24px; padding: 16px 20px; border-radius: 12px; background: var(--surface);
-      font-family: "Plus Jakarta Sans", sans-serif; font-size: 0.84rem; color: var(--ink-soft);
+    .book-end {
+      margin-top: 2.5em; text-align: center;
+      font-family: "Plus Jakarta Sans", sans-serif; font-size: 0.78rem;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft);
     }
+    .reader-divider { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
 
-    /* Plates — clean natural images (zero FX) */
+    /* Plates */
     .plates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
     .plate { border-radius: var(--radius-md); overflow: hidden; background: var(--surface); border: 1px solid var(--border); }
     .plate img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -448,14 +470,14 @@
     .search-box { width: min(640px, 100%); }
     .search-form { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid var(--ink); }
     .search-field {
-      flex: 1; padding: 16px 0; font-family: "Instrument Serif", Georgia, serif;
+      flex: 1; min-width: 0; padding: 16px 0; font-family: "Instrument Serif", Georgia, serif;
       font-size: clamp(1.6rem, 3.8vw, 2.5rem); background: transparent;
       border: none; color: var(--ink); outline: none;
     }
     .search-submit {
       font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
       padding: 8px 16px; border: 1px solid var(--ink); border-radius: 999px;
-      transition: background 0.2s, color 0.2s;
+      white-space: nowrap; flex-shrink: 0; transition: background 0.2s, color 0.2s;
     }
     .search-submit:hover { background: var(--ink); color: var(--bg); }
     .search-results { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; max-height: 45vh; overflow-y: auto; }
@@ -466,87 +488,30 @@
     .search-hit:hover { border-color: var(--accent); }
     .btn-close-search { position: absolute; top: 24px; right: 28px; }
 
+    /* Anchor offsets */
+    section,
+    #book-one,
+    #book-two,
+    .ch-marker {
+      scroll-margin-top: 86px;
+    }
+
+    /* Mobile polish */
     @media (max-width: 540px) { .mv-loader-foot { flex-direction: column; gap: 12px; } }
+    @media (max-width: 480px) {
+      .topbar { padding: 14px 16px; gap: 10px; }
+      .brand { font-size: 0.72rem; letter-spacing: 0.08em; gap: 6px; white-space: nowrap; }
+      .brand span { font-size: 1.05rem; }
+      .topbar-actions { gap: 6px; flex-shrink: 0; }
+      .icon-btn { width: 34px; height: 34px; font-size: 0.92rem; }
+      .hero-wrap { padding-top: 76px; }
+      .reader-card { padding: 28px 20px; }
+      .search-form { flex-wrap: wrap; border-bottom: none; gap: 12px; }
+      .search-field { width: 100%; border-bottom: 2px solid var(--ink); }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
-	/* Mobile polish & anchor offsets */
-section,
-#book-one,
-#book-two {
-  scroll-margin-top: 86px;
-}
-
-.volumes {
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-}
-
-.chapter-tabs {
-  flex-wrap: wrap;
-}
-
-.story-pre {
-  tab-size: 2;
-  -moz-tab-size: 2;
-  overflow-wrap: break-word;
-}
-
-.search-field {
-  min-width: 0;
-}
-
-.search-submit {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-@media (max-width: 480px) {
-  .topbar {
-    padding: 14px 16px;
-    gap: 10px;
-  }
-
-  .brand {
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    gap: 6px;
-    white-space: nowrap;
-  }
-
-  .brand span {
-    font-size: 1.05rem;
-  }
-
-  .topbar-actions {
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  .icon-btn {
-    width: 34px;
-    height: 34px;
-    font-size: 0.92rem;
-  }
-
-  .hero-wrap {
-    padding-top: 76px;
-  }
-
-  .reader-card {
-    padding: 28px 20px;
-  }
-
-  .search-form {
-    flex-wrap: wrap;
-    border-bottom: none;
-    gap: 12px;
-  }
-
-  .search-field {
-    width: 100%;
-    border-bottom: 2px solid var(--ink);
-  }
-}  
   </style>
 </head>
 <body class="splash-lock">
@@ -624,7 +589,7 @@ section,
     </div>
   </header>
 
-  <!-- 3. HERO (Clark Nova typewriter GIF featured early) -->
+  <!-- 3. HERO -->
   <div class="hero-wrap">
     <section class="hero" aria-label="Featured splash">
       <img
@@ -731,7 +696,7 @@ section,
       <div class="chapter-grid" id="chapter-grid"></div>
     </section>
 
-    <!-- READING ROOM (Full Story Drop-In Zones) -->
+    <!-- READING ROOM -->
     <section id="reader">
       <div class="section-head">
         <div>
@@ -741,30 +706,15 @@ section,
       </div>
 
       <div class="reader-card">
-        <div class="reader-inner" id="book-one">
-          <h3>Book One · San Francisco, 1937</h3>
-          <h4>The Portrait of a Slutpuppy &amp; Her Sliding Pimpcat</h4>
-          <p class="dropcap">
-            San Francisco, 1937 — the year the bay fog learned to wear lipstick and a stiletto. The
-            night smelled of diesel, jasmine, and fresh blood. I was drinking the first two and
-            wearing the third when the dame found me in the Black Cat Cellar, a basement jazz joint
-            on Grant Avenue where the beards were billy-goat thin and the poetry came switch-blade
-            sharp. She drifted across the smoke like a wrong note you couldn’t stop humming.
-          </p>
-          <p>“Mr. Quill,” she purred, “I need a man who can kill a story before the story kills me.”</p>
-          <!-- Replace this note with the rest of Chapters 1–8 from ten.html -->
-          <div class="story-pre">
-            <div class="reader-note">
-             	THE PORTRAIT OF A SLUTPUPPY	
-	AND HER SLIDING PIMPCAT 
-	AS THE SATIN DOLL GOES DOWN
-						
-						
-San Francisco, 1937 – the year the bay fog learned to wear lipstick and a stiletto...
+        <div class="reader-inner">
+          <article id="book-one">
+            <h3>Book One · San Francisco, 1937</h3>
+            <h4>The Portrait of a Slutpuppy &amp; Her Sliding Pimpcat</h4>
+            <p class="book-subtitle">As the Satin Doll Goes Down</p>
+            <p class="book-lead">San Francisco, 1937 – the year the bay fog learned to wear lipstick and a stiletto...</p>
 
-**1**
-
-The night smelled of diesel, jasmine, and fresh blood. I was drinking the first two 
+            <h5 class="ch-marker" id="ch-01">01</h5>
+<div class="story-pre dropcap">The night smelled of diesel, jasmine, and fresh blood. I was drinking the first two 
 and wearing the third when the dame found me in the Black Cat Cellar, 
 	a basement jazz joint on Grant Avenue where the beards were billy-goat
 	thin and the poetry came switch-blade sharp. She drifted across the smoke
@@ -787,13 +737,10 @@ I touched the bandage under my collarbone where a .32 had kissed me last week,
 	
 	"Call me Slutpuppy. Everybody does."
 
-I believed her. Names are just scars we haven't heard of yet.
+I believed her. Names are just scars we haven't heard of yet.</div>
 
-	
-
-**2**
-	
-<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy1 November 18, 2025 - 10_02PM (3).png" alt="Night scene">
+            <h5 class="ch-marker" id="ch-02">02</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy1%20November%2018,%202025%20-%2010_02PM%20(3).png" alt="Night scene" loading="lazy" />
 
 She laid it out between choruses of "Sweet Georgia Brown" played sloppy
 	by a pianist who swore he could see tomorrow in the black keys.
@@ -836,13 +783,10 @@ My rate: twenty a day plus expenses and any body bags under size twelve.
 	tenement when her mother coughed herself to death. Fourteen years old, 
 	dancing for nickels on the Embarcadero. Silky found me. Taught me."
 
-She didn't finish. She didn't need to.
+She didn't finish. She didn't need to.</div>
 
-	
-**3**
-
-	
-We found Pimpcat at the Elbow Room, a dockside bar where the whiskey was cut with 
+            <h5 class="ch-marker" id="ch-03">03</h5>
+<div class="story-pre">We found Pimpcat at the Elbow Room, a dockside bar where the whiskey was cut with 
 	turpentine and the women knew how to disappear when the fleet came in. 
 	He wore a chalk-stripe suit the color of cemetery fog, two-tone shoes, 
 	and a grin that had sold its soul to the devil for sharp teeth.
@@ -882,12 +826,10 @@ I didn't believe him. Guys like Pimpcat don't sail; they sink and take the ocean
 	against my ribs, so I nodded.
 
 Outside, foghorns moaned like widows. Inside, the bartender polished a glass
-	that never got clean. I felt the night shift its weight, getting ready to pounce.
+	that never got clean. I felt the night shift its weight, getting ready to pounce.</div>
 
-	
-**4**
-
-<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy2 November 18, 2025 - 10_02PM (2).png" alt="Bay waters">
+            <h5 class="ch-marker" id="ch-04">04</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy2%20November%2018,%202025%20-%2010_02PM%20(2).png" alt="Bay waters" loading="lazy" />
 	
 We holed up in a flophouse above a proto-beatnik bookstore on Columbus.
 	The walls were papered with poems that smelled of reefer and regret.
@@ -925,15 +867,10 @@ A silhouette in the hallway—tall, thin, wearing a fedora like a grave lid.
 	the jack of spades, the queen of hearts, the joker with its tongue cut out.
 
 Slutpuppy didn't wake. I tucked the cards into my coat 
-	and listened to the city breathe through broken teeth.
+	and listened to the city breathe through broken teeth.</div>
 
-	
-
-**5**
-
-
-	
-Dawn came the color of a nicotine stain. We moved to Pier 39 where
+            <h5 class="ch-marker" id="ch-05">05</h5>
+<div class="story-pre">Dawn came the color of a nicotine stain. We moved to Pier 39 where
 	Pimpcat kept a cruiser named The Satin Doll. The plan: get holed up 
 	till night, then slip under the Golden Gate— still a bright orange-red of 
 	 optimistism, the past decade seemed not to have dance upon
@@ -990,13 +927,10 @@ Then hummed as names are so prone to do outside.
 	inside by sweet fireplace flashing the chirp of burning wood.
 
 The dock lines snapped like promises. We slid out into the bay 
-	while the city behind us burned daylight savings into counterfeit coins.
+	while the city behind us burned daylight savings into counterfeit coins.</div>
 
-	
-
-**6**
-
-<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy 5 November 18, 2025 - 10_02PM.png" alt="Foggy pier">
+            <h5 class="ch-marker" id="ch-06">06</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy%205%20November%2018,%202025%20-%2010_02PM.png" alt="Foggy pier" loading="lazy" />
 
 	
 Mid-channel the fog closed in, thick as courtroom lies. 
@@ -1058,14 +992,10 @@ The clown lifted the shotgun.
 
 I swung the Luger. Four weapons, one heartbeat.
 
-Then the boat exploded.
-	
+Then the boat exploded.</div>
 
-**7**
-
-
-	
-Not fire—water. A Coast Guard torpedo? No, simpler: somebody had scuttled us. 
+            <h5 class="ch-marker" id="ch-07">07</h5>
+<div class="story-pre">Not fire—water. A Coast Guard torpedo? No, simpler: somebody had scuttled us. 
 	The hull cracked like a bad alibi. Sea poured in.
 
 The spirits didn't care. They kept coming.
@@ -1086,11 +1016,10 @@ A flashbulb popped underwater—Lola's camera,
 	taking the whole pornographic Last Supper with it.
 
 I hauled Slutpuppy toward Alcatraz, kicking through kelp and guilt.
-	Behind us, effervescence arose like unheard last words. No bodies surfaced.
-	
+	Behind us, effervescence arose like unheard last words. No bodies surfaced.</div>
 
-**8**
-<img class="image-flicker"  src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy 4 November 18, 2025 - 10_02PM (1).png" alt="Dark city streets">
+            <h5 class="ch-marker" id="ch-08">08</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy%204%20November%2018,%202025%20-%2010_02PM%20(1).png" alt="Dark city streets" loading="lazy" />
 
 	
 We crawled onto the prison boat landing at dawn, coughing blood and seawater. 
@@ -1146,7 +1075,7 @@ We flagged down a fishing skiff. The French captain took one
 	that hadn't been invented yet.
 
 
-	<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy 3 November 18, 2025 - 10_00PM.png" alt="Noir atmosphere">
+	<img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy%203%20November%2018,%202025%20-%2010_00PM.png" alt="Noir atmosphere" loading="lazy" />
 
 
 
@@ -1210,37 +1139,20 @@ The city was gone. The story wasn't.
 
 It never is. 
 
-It has a throat like jazz that cradled and cuddled but always swallowed.
+It has a throat like jazz that cradled and cuddled but always swallowed.</div>
+            <p class="book-end">— end of inky noir book one —</p>
+          </article>
 
+          <hr class="reader-divider" />
 
-	-end of inky noir book one-
-            </div>
-          </div>
+          <article id="book-two">
+            <h3>Book Two · Chicago, 1937</h3>
+            <h4>The Ghost Train of the Slutpuppy &amp; Quill’s Bloody Reed</h4>
+            <p class="book-subtitle">As the Midnight Limited Howls Low</p>
+            <p class="book-lead">Chicago, 1937 – the year the Windy City learned to bite back, all brass knuckles and saxophone wails under a sky bruised purple...</p>
 
-          <hr class="reader-divider" id="book-two" />
-
-          <h3>Book Two · Chicago, 1937</h3>
-          <h4>The Ghost Train of the Slutpuppy &amp; Quill’s Bloody Reed</h4>
-          <p class="dropcap">
-            Chicago, 1937 — the year the Windy City learned to bite back, all brass knuckles and
-            saxophone wails under a sky bruised purple. The Midnight Limited rattled like a junkie’s
-            last fix, steel wheels grinding hymns to the rails from Frisco’s fog to the lakefront’s
-            glitter.
-          </p>
-          <!-- Replace this note with the rest of Chapters 9–16 from ten.html -->
-          <div class="story-pre">
-            <div class="reader-note">
-             THE GHOST TRAIN OF THE SLUTPUPPY
-	AND QUILL'S BLOODY REED
-	AS THE MIDNIGHT LIMITED HOWLS LOW
-	
-	Chicago, 1937
-	– the year the Windy City learned to bite back,
-	all brass knuckles and saxophone wails under a sky bruised purple...
-	
-	**9**
-	
-	The Midnight Limited rattled like a junkie's last fix,
+            <h5 class="ch-marker" id="ch-09">09</h5>
+<div class="story-pre dropcap">The Midnight Limited rattled like a junkie's last fix,
 	steel wheels grinding hymns to the rails from Frisco's fog 
 	to the lakefront's glitter. Slutpuppy, still calling herself 
 	Kathleen in whispers, curled against me in the sleeper car,
@@ -1276,13 +1188,10 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	
 	Slutpuppy slept on, mouth a small pink scar.
 	I pocketed the Luger from under the pillow. 
-	Ghosts don't bleed, but lead makes 'em listen.
-	
-	**10**
-	
-	
+	Ghosts don't bleed, but lead makes 'em listen.</div>
 
-	<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy9 November 20, 2025 - 5_35AM.png" alt="">
+            <h5 class="ch-marker" id="ch-10">10</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy9%20November%2020,%202025%20-%205_35AM.png" alt="Chicago arrival" loading="lazy" />
 	We hit Chicago at noon, the Loop a concrete jungle steaming 
 	with stockyard stink and jazz from invisible horns. 
 	The Blackstone Hotel swallowed us—marble lobby, 
@@ -1312,11 +1221,10 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	
 	Pimpcat's voice echoed from the bathroom faucet:
 	"Suckers." I smashed the glass. Slutpuppy watched, 
-	eyes marble-cracked. 
-	
-	**11**
-	
-	Night fell like a dropped body. We hit the Green Mill, 
+	eyes marble-cracked.</div>
+
+            <h5 class="ch-marker" id="ch-11">11</h5>
+<div class="story-pre">Night fell like a dropped body. We hit the Green Mill, 
 	Al Capone's old haunt where the walls whispered bootleg secrets
 	and the band played "St. James Infirmary" like a funeral dirge.
 	His body, missed the short purgatory, now rotting in Alcatraz hell.
@@ -1349,11 +1257,10 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	joker tongueless, ace of guilt.
 
 	
-	<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy10 November 20, 2025 - 5_37AM.png" alt="">
-	
-	**12**
-	
-	Back at the Blackstone, the safe yawned empty. Thirty grand gone.
+	<img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy10%20November%2020,%202025%20-%205_37AM.png" alt="Alley fog" loading="lazy" /></div>
+
+            <h5 class="ch-marker" id="ch-12">12</h5>
+<div class="story-pre">Back at the Blackstone, the safe yawned empty. Thirty grand gone.
 	Maid service? Bellhop? Her? Slutpuppy sat on the bed, slip candle-smoke silk, 
 	pouring rye with hands steady as death. 
 	
@@ -1379,11 +1286,10 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	"Confession time, Quill. City needs witnesses drowned." His shotgun barked
 	whorehouse-short. I dove, glass shattering rainbows. Slutpuppy's derringer — wait,
 	gone? — flashed from her garter. Pop. Craddock leaked black, clown mask under flesh.
-	He faded giggling. Lobby siren wailed. We bolted, fire stairs to the garage.
-	
-	**13**
-	
-	Midnight rain lashed like bay waves. My Chevy (rented, anonymous, mud-splashed from despair) 
+	He faded giggling. Lobby siren wailed. We bolted, fire stairs to the garage.</div>
+
+            <h5 class="ch-marker" id="ch-13">13</h5>
+<div class="story-pre">Midnight rain lashed like bay waves. My Chevy (rented, anonymous, mud-splashed from despair) 
 	coughed to life in the underground gloom. We peeled into the Loop, tailed by a DeSoto growling
 	low—vertical grille bars like prison teeth, whitewalls screaming on wet pavement.
 	
@@ -1400,14 +1306,12 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	He grinned devil-sharp. "Boats float. Ghosts sink." Shotgun blast spiderwebbed
 	the windshield. I floored it, tires howling blues. We sideswiped a pillar—sparks, 
 	screams, DeSoto spinning like a drunk's top. Out into Grant Park fog, lake winds whipping
-	Michigan to frenzy. Lola rode the hood, razor etching treble clefs in glass. 
+	Michigan to frenzy. Lola rode the hood, razor etching treble clefs in glass.</div>
+
+            <h5 class="ch-marker" id="ch-14">14</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy8%20November%2020,%202025%20-%205_33AM.png" alt="Planetarium tracks" loading="lazy" />
 	
-	**14**
-	
-	
-	<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy8 November 20, 2025 - 5_33AM.png" alt="">
-	
-	We ditched the Chevy at the Planetarium, shadows under Neptune's dome.
+We ditched the Chevy at the Planetarium, shadows under Neptune's dome.
 	Foot to the Adler tracks, silver rails gleaming moon-sick. The Limited's 
 	sister train whistled—ghost on rails, pulling east again. No time for tickets.
 	We hopped an empty boxcar, hayloft dark, ledger dreams scratching in our veins.
@@ -1432,13 +1336,12 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	
 	Pimpcat slumped, eyes cracked marble final. Train howled away. Ghosts circled the pyre, 
 	then evaporated— gardenias, formaldehyde, foghorn widows. No bodies. 
-	Just wreck and rain washing sins to the lake. 
+	Just wreck and rain washing sins to the lake.</div>
+
+            <h5 class="ch-marker" id="ch-15">15</h5>
+<div class="story-pre"><img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy7%20November%2020,%202025%20-%205_34AM.png" alt="South Bend motel" loading="lazy" />
 	
-	**15**
-	
-	<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy7 November 20, 2025 - 5_34AM.png" alt="">
-	
-	Dawn broke gray as nicotine over Gary steel mills. We hitched east, thumb out like promises, 
+Dawn broke gray as nicotine over Gary steel mills. We hitched east, thumb out like promises, 
 	bills slimmed to ten grand. A trucker with reefer eyes dropped us in South Bend—motel neon 
 	flickering "No Vacancy" like a lie. 
 	
@@ -1452,14 +1355,13 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 	
 	We tangled fierce, 5/4 time off rails. After, she slept open-mouthed, animal spent. 
 	I burned the bills in the sink—flames blue as Craddock's powder. 
-	Pocketed the derringer. Left a note: *Miss longer.*
+	Pocketed the derringer. Left a note: <em>Miss longer.</em>
 	
 	Outside, the fog slid patent-leather, hungry tricks. Her train ticket east waited 
-	on the nightstand.
-	
-	**16**
-	
-	South Bend depot, fog off St. Joe River thick as bay lies. She sat alone,
+	on the nightstand.</div>
+
+            <h5 class="ch-marker" id="ch-16">16</h5>
+<div class="story-pre">South Bend depot, fog off St. Joe River thick as bay lies. She sat alone,
 	trench too big, hair pinned broken-promise. Pimpcat's Cord ghosted the lot—garnet red,
 	headlights popping. No driver. Lola's flashbulb popped once.
 	
@@ -1480,10 +1382,9 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 
 	
 	
-	<img class="image-flicker" src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy 6November 20, 2025 - 5_32AM.png" alt="">
--end of inky noir book sequel-
-            </div>
-          </div>
+	<img src="https://raw.githubusercontent.com/ghostm68/pantheon/main/slutpuppy%206November%2020,%202025%20-%205_32AM.png" alt="Depot finale" loading="lazy" /></div>
+            <p class="book-end">— end of inky noir book sequel —</p>
+          </article>
         </div>
       </div>
     </section>
@@ -1514,14 +1415,14 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
     </section>
   </main>
 
-  <!-- FOOTER (afpMediawordstar GIF lives ONLY here) -->
+  <!-- FOOTER -->
   <footer>
     <div>
       <p class="eyebrow">0tH3RpL@C3S · writer · musician · visual artist</p>
       <div class="footer-places">
         <a href="https://vsco.co/inkrealm/" target="_blank" rel="noopener">vsco.co/inkrealm</a>
         <a href="https://www.artbreeder.com/inkrealm" target="_blank" rel="noopener">artbreeder</a>
-        <a href="http://inkrealm.info/runway" target="_blank" rel="noopener">runway</a>
+        <a href="https://inkrealm.info/runway" target="_blank" rel="noopener">runway</a>
         <a href="https://is.nota.live/@Inkrealm" target="_blank" rel="noopener">is.nota.live/@Inkrealm</a>
         <a href="https://t.me/inkrealm" target="_blank" rel="noopener">t.me/inkrealm</a>
         <a href="https://www.instagram.com/inkrealm" target="_blank" rel="noopener">instagram</a>
@@ -1536,7 +1437,7 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
         alt="Wordstar badge"
         class="footer-banner-image"
       />
-      <span>© design adapted from 2023 Numéro Netherlands, a PBQ Media Company — via wordstar.nexus, an inkrealm.info annex.</span>
+      <span>© wordstar.nexus — an inkrealm.info annex.</span>
     </div>
   </footer>
 
@@ -1579,22 +1480,22 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
     const IMG_BASE = "https://raw.githubusercontent.com/ghostm68/pantheon/main/";
 
     const chapters = [
-      { num: "01", book: "1", title: "Black Cat Cellar", place: "Grant Avenue, SF", target: "#book-one" },
-      { num: "02", book: "1", title: "Sweet Georgia Brown", place: "Chinatown / Mission", target: "#book-one" },
-      { num: "03", book: "1", title: "The Elbow Room", place: "Cord 810 & Ledger", target: "#book-one" },
-      { num: "04", book: "1", title: "Above Columbus", place: "Porcelain Clown Mask", target: "#book-one" },
-      { num: "05", book: "1", title: "The Satin Doll", place: "Pier 39 at Dawn", target: "#book-one" },
-      { num: "06", book: "1", title: "Anchor off Alcatraz", place: "Gloomy Sunday", target: "#book-one" },
-      { num: "07", book: "1", title: "Water & Flashbulb", place: "The Bay Crossing", target: "#book-one" },
-      { num: "08", book: "1", title: "Pier 43 Midnight", place: "Train Tickets East", target: "#book-one" },
-      { num: "09", book: "2", title: "The Midnight Limited", place: "Nebraska Plains", target: "#book-two" },
-      { num: "10", book: "2", title: "Suite 714", place: "Blackstone Hotel, Chicago", target: "#book-two" },
-      { num: "11", book: "2", title: "The Green Mill", place: "Fat Sammy Rizzo", target: "#book-two" },
-      { num: "12", book: "2", title: "Empty Safe", place: "Station Locker Key", target: "#book-two" },
-      { num: "13", book: "2", title: "Union Station Exit", place: "Grant Park Fog", target: "#book-two" },
-      { num: "14", book: "2", title: "Adler Tracks", place: "Grade Crossing Wreck", target: "#book-two" },
-      { num: "15", book: "2", title: "Room 13", place: "Gary → South Bend", target: "#book-two" },
-      { num: "16", book: "2", title: "South Bend Depot", place: "Ticket to Manila", target: "#book-two" },
+      { num: "01", book: "1", title: "Black Cat Cellar", place: "Grant Avenue, SF", target: "#ch-01" },
+      { num: "02", book: "1", title: "Sweet Georgia Brown", place: "Chinatown / Mission", target: "#ch-02" },
+      { num: "03", book: "1", title: "The Elbow Room", place: "Cord 810 & Ledger", target: "#ch-03" },
+      { num: "04", book: "1", title: "Above Columbus", place: "Porcelain Clown Mask", target: "#ch-04" },
+      { num: "05", book: "1", title: "The Satin Doll", place: "Pier 39 at Dawn", target: "#ch-05" },
+      { num: "06", book: "1", title: "Anchor off Alcatraz", place: "Gloomy Sunday", target: "#ch-06" },
+      { num: "07", book: "1", title: "Water & Flashbulb", place: "The Bay Crossing", target: "#ch-07" },
+      { num: "08", book: "1", title: "Pier 43 Midnight", place: "Train Tickets East", target: "#ch-08" },
+      { num: "09", book: "2", title: "The Midnight Limited", place: "Nebraska Plains", target: "#ch-09" },
+      { num: "10", book: "2", title: "Suite 714", place: "Blackstone Hotel, Chicago", target: "#ch-10" },
+      { num: "11", book: "2", title: "The Green Mill", place: "Fat Sammy Rizzo", target: "#ch-11" },
+      { num: "12", book: "2", title: "Empty Safe", place: "Station Locker Key", target: "#ch-12" },
+      { num: "13", book: "2", title: "Union Station Exit", place: "Grant Park Fog", target: "#ch-13" },
+      { num: "14", book: "2", title: "Adler Tracks", place: "Grade Crossing Wreck", target: "#ch-14" },
+      { num: "15", book: "2", title: "Room 13", place: "Gary → South Bend", target: "#ch-15" },
+      { num: "16", book: "2", title: "South Bend Depot", place: "Ticket to Manila", target: "#ch-16" },
     ];
 
     const plates = [
@@ -1749,22 +1650,18 @@ It has a throat like jazz that cradled and cuddled but always swallowed.
 
     /* Candle / Owl theme toggle */
     const themeIcon = document.querySelector(".theme-icon");
+    function getSavedTheme() {
+      try { return localStorage.getItem("theme"); } catch (e) { return null; }
+    }
     function applyTheme(mode) {
       document.documentElement.setAttribute("data-theme", mode);
       themeIcon.textContent = mode === "dark" ? "🦉" : "🕯️";
-      localStorage.setItem("theme", mode);
+      try { localStorage.setItem("theme", mode); } catch (e) {}
     }
-    applyTheme(localStorage.getItem("theme") || "light");
+    applyTheme(getSavedTheme() || "light");
     document.querySelector(".theme-toggle").addEventListener("click", () => {
       applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
     });
   </script>
 </body>
 </html>
-
-
-
-
-
-
-	
