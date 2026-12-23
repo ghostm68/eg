@@ -45,40 +45,31 @@
     font-weight: normal;
     font-style: normal;
     font-display: swap;
-    /* This scales the font glyphs globally to compensate for the small topline design */
     size-adjust: 300%; 
 }
-/* === SECOND CUSTOM FONT === */
 @font-face {
     font-family: 'InkrealmRegular';
-    /* Using standard raw.githubusercontent.com to avoid browser CORS loading blocks */
     src: url('https://raw.githubusercontent.com/ghostm68/inktwo/main/fonts/Inkrealm-Regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
-    /* Since this is baseline-corrected, you can start at 100% and adjust if needed */
     size-adjust: 100%; 
 }
-/* === FONT EXAMPLE CLASS === */
 .font-sample {
     font-family: 'NexusRegular', 'Courier New', monospace;
     color: var(--accent-primary);
-    font-size: 1.5rem; /* Adjust this to fine-tune the size further */
+    font-size: 1.5rem;
     letter-spacing: 1px;
     display: inline-block;
     padding: 4px 8px;
     border: 1px dashed var(--accent-secondary);
     background: rgba(255, 0, 0, 0.05);
-    
-    /* If the topline design makes the text sit too high compared to the box, */
-    /* you can use vertical-align or a small transform to adjust it */
     vertical-align: middle;
 }
-/* === INKREALM SAMPLE CLASS === */
 .inkrealm-sample {
     font-family: 'InkrealmRegular', 'Courier New', monospace;
     color: var(--accent-primary);
-    font-size: 1.4rem; /* Adjust to find your preferred display size */
+    font-size: 1.4rem;
     letter-spacing: 0.5px;
     display: inline-block;
     padding: 2px 6px;
@@ -109,7 +100,7 @@
     .header-left {
         display: flex;
         align-items: center;
-        gap: 15px; /* Space between hamburger and text */
+        gap: 15px;
     }
 
     .menu-toggle {
@@ -150,7 +141,8 @@
 
     /* --- SIDE A: TEXT PANE --- */
     .text-pane {
-        flex: 1.2; 
+        flex: 1.2;
+        min-width: 0;
         display: flex; flex-direction: column; gap: 20px;
         height: 100%;
     }
@@ -198,16 +190,16 @@
 
     /* --- SIDE B: MIDDLE VIDEO PANE (SMALL TRIANGLE) --- */
     .video-pane {
-        flex: 0.8; /* Slightly smaller flex so it fits snug between text and the big triangle */
+        flex: 0.8;
+        min-width: 0;
         display: flex; justify-content: center; align-items: center;
         height: 100%;
     }
 
-    /* ----- mini upside-down triangle ----- */
     .triangle-wrapper.small-down {
-        width: 336px;
-        height: 336px;
-        max-width: 100%; /* Safety fallback for small screens */
+        width: clamp(200px, 22vw, 336px);
+        aspect-ratio: 1 / 1;
+        max-width: 100%;
         transform: rotate(180deg);
         margin: 0;
         position: relative;
@@ -224,8 +216,6 @@
         height: 100%; 
         object-fit: cover; 
         opacity: 0.7;
-        /* The wrapper is rotated 180deg, meaning the video plays upside down. 
-           We counter-rotate it back 180deg and scale slightly to avoid clipped edges. */
         transform: rotate(180deg) scale(1.15); 
         transition: opacity 0.5s ease;
     }
@@ -233,9 +223,10 @@
         opacity: 1;
     }
 
-    /* --- SIDE C: SINGLE TRIANGLE SLIDESHOW --- */
+    /* --- SIDE C: SINGLE TRIANGLE GLOBE --- */
     .visual-pane {
-        flex: 1.2; 
+        flex: 1.2;
+        min-width: 0;
         height: 100%;
         display: flex; justify-content: center; align-items: center;
     }
@@ -266,16 +257,16 @@
         transition: opacity 1s ease-in-out, filter 0.3s ease, transform 0.3s ease;
     }
     .triangle-shape img:hover { opacity: 1; filter: grayscale(0%) contrast(1); transform: scale(1.05); }
-/* === 3D POSTER GLOBE INSIDE SECOND TRIANGLE === */
+
+    /* === 3D POSTER GLOBE INSIDE SECOND TRIANGLE === */
     .globe-viewport {
         width: 100%;
         height: 100%;
-        perspective: 900px;
+        perspective: 750px;
         display: flex;
         justify-content: center;
         align-items: center;
-        /* Shifts the sphere slightly upward into the widest part of the inverted triangle */
-        padding-bottom: 24%;
+        padding-bottom: 16%;
         overflow: hidden;
     }
 
@@ -292,15 +283,14 @@
         animation: spinGlobe 38s linear infinite;
     }
 
- .globe-viewport {
-        width: 100%;
-        height: 100%;
-        perspective: 750px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        padding-bottom: 16%;
-        overflow: hidden;
+    @media (hover: hover) {
+        .globe-viewport:hover .globe-sphere {
+            animation-play-state: paused;
+        }
+    }
+
+    .globe-viewport.is-paused .globe-sphere {
+        animation-play-state: paused;
     }
 
     @keyframes spinGlobe {
@@ -318,7 +308,8 @@
         overflow: hidden;
         border: 1px solid rgba(255, 255, 255, 0.15);
         background: #000;
-        backface-visibility: visible; /* Shows the opposite side through the gaps like the video */
+        backface-visibility: visible;
+        cursor: pointer;
         transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
@@ -341,6 +332,58 @@
         opacity: 1;
         filter: grayscale(0%) contrast(1);
     }
+
+    /* === TRIANGLE-CONSTRAINED POP-UP === */
+    .globe-popup {
+        position: absolute;
+        inset: 12px;
+        z-index: 20;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        pointer-events: auto;
+        cursor: zoom-out;
+    }
+
+    .globe-popup.open {
+        display: flex;
+        animation: popupFadeIn 0.2s ease-out;
+    }
+
+    @keyframes popupFadeIn {
+        from { opacity: 0; transform: scale(0.92); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+
+    .globe-popup img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        background: #000;
+        padding: 4px;
+        border: 1px solid var(--accent-primary);
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.95), 0 0 14px var(--accent-secondary);
+    }
+
+    .globe-popup-close {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: rgba(0, 0, 0, 0.85);
+        color: var(--accent-primary);
+        border: 1px solid var(--accent-primary);
+        font-family: inherit;
+        font-size: 0.75rem;
+        padding: 2px 6px;
+        cursor: pointer;
+    }
+    .globe-popup-close:hover {
+        background: var(--accent-primary);
+        color: var(--bg-color);
+    }
+
     /* === 4. STATUS FOOTER === */
     .status-footer {
         border-top: 1px solid var(--text-dim); background: var(--bg-color); 
@@ -401,16 +444,16 @@
         white-space: pre-wrap;
         font-size: 0.95rem;
         line-height: 1.72;
-        background-color: #F4F1EA; /* Matches reader.html warm archival paper */
-        color: #141413;            /* Crisp dark ink letters */
-        border-top: 3px solid #C83E2B; /* Citadelle red editorial rule */
+        background-color: #F4F1EA;
+        color: #141413;
+        border-top: 3px solid #C83E2B;
         box-shadow: inset 0 0 20px rgba(20, 20, 19, 0.08);
     }
     .archive-content::-webkit-scrollbar { width: 6px; }
     .archive-content::-webkit-scrollbar-track { background: #EAE5D9; }
     .archive-content::-webkit-scrollbar-thumb { background: #C83E2B; }
  
- body.classic-mode .archive-content {
+    body.classic-mode .archive-content {
         background-color: #F4F1EA;
         color: #141413;
     }
@@ -421,7 +464,7 @@
         transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         position: relative;
         z-index: 100;
-        width: 150px; /* Set the thumbnail width */
+        width: 150px;
         height: auto;
         border: 1px solid var(--accent-primary);
         margin-top: 10px;
@@ -439,7 +482,7 @@
         transform: translate(-50%, -50%); 
         width: auto !important; 
         max-width: 85vw !important; 
-        max-height: 85vh !important; /* Keeps it from vanishing off screen top/bottom */
+        max-height: 85vh !important;
         z-index: 999999;
         border: 2px solid var(--text-main) !important;
         box-shadow: 0 0 100px rgba(0, 0, 0, 0.9), 0 0 40px var(--accent-primary);
@@ -447,12 +490,13 @@
     }
 
     /* Mobile */
-    @media (max-width: 1100px) {
-        .content-area { flex-direction: column; overflow-y: auto; padding-bottom: 80px; }
+    @media (max-width: 820px) {
+        .content-area { flex-direction: column; overflow-y: auto; padding-bottom: 80px; height: auto; }
         .text-pane, .video-pane, .visual-pane { height: auto; flex: none; }
         .video-pane { height: 350px; } 
+        .triangle-wrapper.small-down { width: 280px; height: 280px; }
         .visual-pane { height: 400px; padding: 20px 0; }
-        body { overflow-y: auto; }
+        body { overflow-y: auto; height: auto; }
     }
 </style>
 </head>
@@ -460,7 +504,7 @@
 
     <!-- HEADER -->
     <header>
-             <div class="header-left">
+        <div class="header-left">
             <div class="menu-toggle" id="menuBtn">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -497,17 +541,17 @@
 
     <div class="content-area">
         
-     <!-- LEFT: COMPACT THEME SWITCH & AUGMENTED CURRENT ENTRY -->
+        <!-- LEFT: COMPACT THEME SWITCH & AUGMENTED CURRENT ENTRY -->
         <div class="text-pane">
             
             <div class="nav-box active" id="theme-switch-box" onclick="toggleTheme()">
                 <span class="theme-label">> SYSTEM_STATUS [ THEME_SWITCH ]</span>
                 <span>CURRENT: <span id="theme-name" style="color: var(--accent-primary); font-weight: bold;">CITADELLE_RED</span></span>
             </div>
-<div class="nav-box active" id="current-entry-box">
-    <div class="nav-header">>> CURRENT_LOG // 22 december 2026</div>
-    <div class="nav-content">
-        <strong style="color: var(--accent-primary); font-size: 1.15rem;"> // "Glad to have you aboard reader, but remember there is only one captain of this subway—Do
+            <div class="nav-box active" id="current-entry-box">
+                <div class="nav-header">>> CURRENT_LOG // 22 december 2026</div>
+                <div class="nav-content">
+                    <strong style="color: var(--accent-primary); font-size: 1.15rem;"> // "Glad to have you aboard reader, but remember there is only one captain of this subway—Do
 not thrust your cock out the train window..."
  </strong>
      tHE DAY came in early but never got started...oh sure, I updated the slutpuppy story after seeing the advantage of a new design - even added the third one... we are nearing mid afternoon and after six cups of coffee and one so called non-alcoholic beer i am still drowsy...I can only guess all the playtime Nyquil i took as a kid has kicked in - picked up one of the guitars and despite my slumberous emotional state i discovered a neat twist in one of the scales i have been playing with...the flirting did not last long since i kept and keep wondering what the dozy sensation is about - "Feeling so tired, can't understand it Just had a fortnight's sleep..." perhaps i should not have used the word bitch - but i was more concerned with the recent research being seen as if i were in the market for such adventures...it was only brought about through the mentioned clip - oh yes and some story "Alleged NYC brothel above women-only spa shuttered after Post exposé" wherein that type of listing went mentioned...as for my self i noticed despite my stuffy nosed sleepiness that i had failed to mention the last living pickpocket in new york - a note worthy film that likely won't get much attention yet it is fine right down to the death kiss ending...otherwise, i also figured out that i dislike the phrase 'i would die' - hyperbolic language expression...Example: "I would die if my texts were read out loud," says the search engine...the point is death will occur and so why provoke it... i guess some people want to or need to make the point more extreme - isn't it much like over-sharpening a pencil where then the thinness cannot be sustained safely when pressing down to scribble? tuesday awoke me early but i pissed and went back to sleep - getting up about seven - i had got a dream of looking at although not playing very specific acoustic guitars - if memory serves, either gibson or epiphone - the ones with very decorated pickguards - might be called hummingbirds but there are several models - the ones in the scene all wood - someone was there with me - all the axes held within hard shell cases...i thought later- looking through some pictures i put together of the six string bodies i now like that i don't see the need or logic in keeping many acoustics - i mean this for myself - obviously others might have a different or even opposite opinion - well to further the reflection - there are about twenty images with only one acoustic - weirdly the nuno hollow with the horse's head on 11 and 12th fret - previous to it i would have said one of the talman models...in any case as i gaze at them i realize that the strat style prevails and several of them have three pickups despite the fact that i don;t actually see the point in more than one...and there is one i actually don;t find attractive but being made of carpathian spruce and maple from transylvania strikes my curiosity...that is a blue box telecaster type...so a sort of wish list as i don;t find any logic in the cost of it or many of the other ones...gemma starts her car by clamping pliers and turning the broken key...ignition why - because of the cost of a new key - i always say, for amounts over a thousand i would much rather set sail for new lands...whatever, it feels cool to have a better idea of my taste in guitars... although i do not think this will dimimish my wasteful window shopping when i start to wonder if any particular box is on sale... at dawn or thereabout, there was a dream, a concert scene, however i am very reluctant to put place it in the dream category - that being said the alternative is nothing anyone in their right mind would enjoy...the clandestine spyware somehow installed - make him feel important, place someone he would recognize next to him - how the hell would he know - yes, then we can have the stream as if performance - so i'm in a possibly set up for place - there is a rock star on my right and i sense no crowd around us although we are in the crowd seats...he is the lead singer and his band is on the stage in front of us - i only really pick out the guitar player but he is not playing any of their songs - there is a led zeppelin riff - the type that sounds more complicated than it actually is to capture - i think to myself in the possibly set -up scene, i know that song, i even learned how to play it back when i thought covers and more covers would serve some purpose - it is far away and over the hills - the guitarist is also singing it but it doesn't sound like him - it sounds exactly like plant in 1973...not clearly believing the scene i suppose i make an irish exit - i don't even think twice - i find myself upon the outer walkway - there is a woman that seems overweight and scattered strangers - i recognize the avenue and begin to think oh wow this leads right to my street and linger for a few seconds in dumb amazement as if it were something to chalk up as a thing to do more often - in the self distraction, i continue suntering and find that it leads to an entirely unknown avenue and i start to wonder where the hell i am...it is then i awake maybe thinking that lotta's lip has slipped into bentley;s reality as i recall the mescall video of these late brooklyn days - that nearly mirroring the immortal elite class of "transmigrants" from cities of the red night in terms much less drastic but still how could one woman heal and then the writer gets presented with the same or similar unhealed version in another woman... three paragraphs into this escapade, no improvement in my disposition or mood - i suppose it was too much thinking or overthinking if you will and therefore the lack of enthusiasm surrounding the morning and insisting tiredly into afternoon...it must signify something, everything does but what exactly is open to that unpredictable zone named interpretation. ps, tracy - Burroughs, I am sure, thanks you, for reading excerpts from The Soft Machine all the way from Tangier, Morocco - yet the materials are not locked in and some of the seams are leaking...Beware, language is not only a virus it might also be fluid and thus the danger of drowning for some (as the Spaniards tell it) even inside 'a glass of water'...
@@ -517,13 +561,11 @@ not thrust your cock out the train window..."
      
         <br>
         <em>[  For the MINARO files; Use the [ https://wordstar.nexus/27 ] site to view it. ]</em>
-    </div>
-</div>
-</div> <!-- THIS IS THE MISSING ONE! Closes text-pane -->
+                </div>
+            </div>
+        </div>
 
-        <!-- MIDDLE: NEW VIDEO PANE (SMALL UPSIDE-DOWN TRIANGLE) -->
-
-        <!-- MIDDLE: NEW VIDEO PANE (SMALL UPSIDE-DOWN TRIANGLE) -->
+        <!-- MIDDLE: VIDEO PANE (SMALL UPSIDE-DOWN TRIANGLE) -->
         <div class="video-pane">
             <div class="triangle-wrapper small-down">
                 <div class="triangle-border"></div>
@@ -535,8 +577,7 @@ not thrust your cock out the train window..."
             </div>
         </div>
 
-        <!-- RIGHT: SINGLE TRIANGLE SLIDESHOW -->
-       <!-- RIGHT: SINGLE TRIANGLE GLOBE -->
+        <!-- RIGHT: SINGLE TRIANGLE GLOBE -->
         <div class="visual-pane">
             <div class="triangle-wrapper">
                 <div class="triangle-border"></div>
@@ -547,10 +588,15 @@ not thrust your cock out the train window..."
                         </div>
                     </div>
                 </div>
+                <div class="globe-popup" id="globe-popup">
+                    <img id="globe-popup-img" src="" alt="Expanded Tile">
+                    <button class="globe-popup-close" id="globe-popup-close" type="button">[ X ]</button>
+                </div>
             </div>
         </div>
-     
+
     </div>
+
     <!-- FOOTER -->
     <div class="status-footer">
         <span>DRIVE A: READY</span>
@@ -593,7 +639,7 @@ not thrust your cock out the train window..."
         const headerTarget = document.getElementById('header-type-target');
         
         const defaultText = "DREAMWEAVER // TERMINAL";
-        const menuLinks =[
+        const menuLinks = [
             { text: "ARCHIVES", href: "https://inkrealm.mintlify.app/" },
             { text: "SYSTEMS", href: "https://inkrealm.info/runway" },
             { text: "ABOUT", href: "https://inkrealm.info/about" },
@@ -686,7 +732,7 @@ not thrust your cock out the train window..."
             }
         }
 
-      // 3. FETCH DREAMWEAVER-CURRENT.TXT + DREAMWEAVER.TXT AUTOMATICALLY
+        // 3. FETCH DREAMWEAVER-CURRENT.TXT + DREAMWEAVER.TXT AUTOMATICALLY
         const textContainer = document.getElementById('dreamweaver-text-container');
         const currentUrl = 'https://raw.githubusercontent.com/ghostm68/eg/refs/heads/main/dreamweaver-current.txt';
         const archiveUrl = 'https://raw.githubusercontent.com/ghostm68/eg/refs/heads/main/dreamweaver.txt';
@@ -704,8 +750,7 @@ not thrust your cock out the train window..."
             textContainer.textContent = "SYSTEM_ERROR: UNABLE TO ESTABLISH LINK.\n\n" + error;
         });
      
-        // 4. TRIANGLE SLIDESHOW LOGIC
-   // 4. TRIANGLE 3D GLOBE LOGIC
+        // 4. TRIANGLE 3D GLOBE LOGIC
         const imageUrls = [
             'https://github.com/ghostm68/666/raw/main/skirt383b82df257acd7bb3ff4-14.jpg',
             'https://github.com/ghostm68/666/raw/main/hsi_magick20240903-15076-mbsb4l.jpg',
@@ -745,10 +790,35 @@ not thrust your cock out the train window..."
             'https://github.com/ghostm68/pantheon/raw/main/White-Goddess.jpg'
         ];
 
+        const ENABLE_TILE_POPUP = true;
+
         const globeViewport = document.getElementById('globe-viewport');
         const globeSphere = document.getElementById('globe-sphere');
+        const globePopup = document.getElementById('globe-popup');
+        const globePopupImg = document.getElementById('globe-popup-img');
 
-        // 7 latitude rings (72 total tiles — uses all 36 images twice, evenly distributed)
+        function openGlobePopup(src) {
+            if (!ENABLE_TILE_POPUP) return;
+            globePopupImg.src = src;
+            globePopup.classList.add('open');
+            globeViewport.classList.add('is-paused');
+        }
+
+        function closeGlobePopup() {
+            globePopup.classList.remove('open');
+            globeViewport.classList.remove('is-paused');
+        }
+
+        globePopup.addEventListener('click', closeGlobePopup);
+        document.addEventListener('click', (e) => {
+            if (globePopup.classList.contains('open') && !e.target.closest('.globe-tile')) {
+                closeGlobePopup();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeGlobePopup();
+        });
+
         const globeRings = [
             { lat: -60, count: 6 },
             { lat: -40, count: 10 },
@@ -759,9 +829,13 @@ not thrust your cock out the train window..."
             { lat:  60, count: 6 }
         ];
 
-       function buildGlobe() {
+        let lastBoxWidth = 0;
+
+        function buildGlobe() {
             const boxWidth = globeViewport.clientWidth || 460;
-            // Larger radius + tile size so it fills the triangle nicely on laptop
+            if (Math.abs(boxWidth - lastBoxWidth) < 4) return;
+            lastBoxWidth = boxWidth;
+
             const radius = Math.max(95, Math.min(170, boxWidth * 0.36));
             const tileSize = Math.round(radius * 0.38);
 
@@ -783,6 +857,14 @@ not thrust your cock out the train window..."
                     img.src = imageUrls[imgIndex % imageUrls.length];
                     img.alt = 'Dreamweaver Archive Tile';
 
+                    tile.addEventListener('click', () => {
+                        if (ENABLE_TILE_POPUP) {
+                            openGlobePopup(img.src);
+                        } else {
+                            globeViewport.classList.toggle('is-paused');
+                        }
+                    });
+
                     tile.appendChild(img);
                     globeSphere.appendChild(tile);
                     imgIndex++;
@@ -802,15 +884,12 @@ not thrust your cock out the train window..."
         const openArchiveBtn = document.getElementById('open-archive-btn');
         const closeArchiveBtn = document.getElementById('close-archive-btn');
 
-        // Reader Drawer Events
         openReaderBtn.addEventListener('click', () => readerDrawer.classList.add('open'));
         closeReaderBtn.addEventListener('click', () => readerDrawer.classList.remove('open'));
 
-        // Archive Drawer Events
         openArchiveBtn.addEventListener('click', () => archiveDrawer.classList.add('open'));
         closeArchiveBtn.addEventListener('click', () => archiveDrawer.classList.remove('open'));
 
-        // Close drawers when clicking outside
         document.addEventListener('click', (event) => {
             if (!readerDrawer.contains(event.target) && event.target !== openReaderBtn) {
                 readerDrawer.classList.remove('open');
