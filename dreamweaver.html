@@ -266,7 +266,74 @@
         transition: opacity 1s ease-in-out, filter 0.3s ease, transform 0.3s ease;
     }
     .triangle-shape img:hover { opacity: 1; filter: grayscale(0%) contrast(1); transform: scale(1.05); }
+/* === 3D POSTER GLOBE INSIDE SECOND TRIANGLE === */
+    .globe-viewport {
+        width: 100%;
+        height: 100%;
+        perspective: 900px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        /* Shifts the sphere slightly upward into the widest part of the inverted triangle */
+        padding-bottom: 24%;
+        overflow: hidden;
+    }
 
+    .globe-tilt {
+        transform-style: preserve-3d;
+        transform: rotateZ(-6deg) rotateX(10deg);
+    }
+
+    .globe-sphere {
+        position: relative;
+        width: 0;
+        height: 0;
+        transform-style: preserve-3d;
+        animation: spinGlobe 38s linear infinite;
+    }
+
+    .globe-viewport:hover .globe-sphere {
+        animation-play-state: paused; /* Optional: pauses on hover so you can inspect a poster */
+    }
+
+    @keyframes spinGlobe {
+        from { transform: rotateY(0deg); }
+        to   { transform: rotateY(360deg); }
+    }
+
+    .globe-tile {
+        position: absolute;
+        width: var(--tile-size, 46px);
+        height: var(--tile-size, 46px);
+        left: calc(var(--tile-size, 46px) * -0.5);
+        top: calc(var(--tile-size, 46px) * -0.5);
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: #000;
+        backface-visibility: visible; /* Shows the opposite side through the gaps like the video */
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .globe-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0.85;
+        filter: grayscale(100%) contrast(1.15);
+        transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    .globe-tile:hover {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 12px var(--accent-primary);
+    }
+
+    .globe-tile:hover img {
+        opacity: 1;
+        filter: grayscale(0%) contrast(1);
+    }
     /* === 4. STATUS FOOTER === */
     .status-footer {
         border-top: 1px solid var(--text-dim); background: var(--bg-color); 
@@ -462,17 +529,19 @@ not thrust your cock out the train window..."
         </div>
 
         <!-- RIGHT: SINGLE TRIANGLE SLIDESHOW -->
+       <!-- RIGHT: SINGLE TRIANGLE GLOBE -->
         <div class="visual-pane">
             <div class="triangle-wrapper">
                 <div class="triangle-border"></div>
                 <div class="triangle-shape">
-                    <!-- This image will be cycled by JavaScript -->
-                    <img id="slideshow-image" src="https://github.com/ghostm68/pantheon/raw/main/White-Goddess.jpg" alt="Dreamweaver Image Cycle">
+                    <div class="globe-viewport" id="globe-viewport">
+                        <div class="globe-tilt">
+                            <div class="globe-sphere" id="globe-sphere"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-
-    </div>
 
     <!-- FOOTER -->
     <div class="status-footer">
@@ -628,8 +697,8 @@ not thrust your cock out the train window..."
         });
      
         // 4. TRIANGLE SLIDESHOW LOGIC
-        const imageUrls =[
-            
+   // 4. TRIANGLE 3D GLOBE LOGIC
+        const imageUrls = [
             'https://github.com/ghostm68/666/raw/main/skirt383b82df257acd7bb3ff4-14.jpg',
             'https://github.com/ghostm68/666/raw/main/hsi_magick20240903-15076-mbsb4l.jpg',
             'https://github.com/ghostm68/666/raw/main/ak_7220541940808910742_n..jpg',
@@ -668,17 +737,55 @@ not thrust your cock out the train window..."
             'https://github.com/ghostm68/pantheon/raw/main/White-Goddess.jpg'
         ];
 
-        const slideImage = document.getElementById('slideshow-image');
-        let currentImageIndex = 0;
+        const globeViewport = document.getElementById('globe-viewport');
+        const globeSphere = document.getElementById('globe-sphere');
 
-        setInterval(() => {
-            slideImage.style.opacity = 0; 
-            setTimeout(() => {
-                currentImageIndex = (currentImageIndex + 1) % imageUrls.length;
-                slideImage.src = imageUrls[currentImageIndex];
-                slideImage.style.opacity = 0.7; 
-            }, 1000); 
-        }, 4000);
+        // 7 latitude rings (72 total tiles — uses all 36 images twice, evenly distributed)
+        const globeRings = [
+            { lat: -60, count: 6 },
+            { lat: -40, count: 10 },
+            { lat: -20, count: 13 },
+            { lat:   0, count: 14 },
+            { lat:  20, count: 13 },
+            { lat:  40, count: 10 },
+            { lat:  60, count: 6 }
+        ];
+
+        function buildGlobe() {
+            const boxWidth = globeViewport.clientWidth || 450;
+            // Scales radius to sit cleanly inside the inverted triangle
+            const radius = Math.max(85, Math.min(132, boxWidth * 0.275));
+            const tileSize = Math.round(radius * 0.36);
+
+            globeSphere.style.setProperty('--tile-size', `${tileSize}px`);
+            globeSphere.innerHTML = '';
+
+            let imgIndex = 0;
+            globeRings.forEach((ring, ringIdx) => {
+                const step = 360 / ring.count;
+                // Offset every other ring slightly so tiles stagger cleanly
+                const offset = (ringIdx % 2) * (step / 2);
+
+                for (let i = 0; i < ring.count; i++) {
+                    const lon = i * step + offset;
+                    const tile = document.createElement('div');
+                    tile.className = 'globe-tile';
+                    tile.style.transform = `rotateY(${lon}deg) rotateX(${ring.lat}deg) translateZ(${radius}px)`;
+
+                    const img = document.createElement('img');
+                    img.src = imageUrls[imgIndex % imageUrls.length];
+                    img.alt = 'Dreamweaver Archive Tile';
+                    img.loading = 'lazy';
+
+                    tile.appendChild(img);
+                    globeSphere.appendChild(tile);
+                    imgIndex++;
+                }
+            });
+        }
+
+        buildGlobe();
+        window.addEventListener('resize', buildGlobe);
 
         // 5. DRAWER TOGGLE LOGIC
         const readerDrawer = document.getElementById('reader-drawer');
