@@ -4,17 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEXUS-6 DIAGNOSTIC CONSOLE · HERMES ROCKET</title>
-<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0a0a;
-    --phosphor: #33ff66;
-    --phosphor-dim: #1a9933;
-    --phosphor-bright: #66ff99;
-    --red: #cc2233;
-    --gray: #8a8a8a;
-    --panel: #111;
-    --border: #2a2a2a;
+    /* CITADELLE RED (matches primary domain) */
+    --bg-color: #050505;
+    --bg-card: rgba(5, 5, 5, 0.85);
+    --primary: #ff0000;
+    --secondary: #550000;
+    --text-main: #ffffff;
+    --scanline-tint: rgba(255, 0, 0, 0.06);
+    --font-mono: 'VT323', monospace;
+    --white: #ffffff;
+    --grey: #333333;
+    --red: #ff0000;
+    --dark-grey: #222222;
+    --selection-bg: #ff0033;
+    --selection-color: #0a0a0a;
+
+    /* Console aliases */
+    --bg: var(--bg-color);
+    --phosphor: #ff3333;
+    --phosphor-dim: #991111;
+    --phosphor-bright: #ff6666;
+    --panel: #0d0d0d;
+    --border: #333;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-color);
+    text-shadow: none;
+  }
+  ::-moz-selection {
+    background: var(--selection-bg);
+    color: var(--selection-color);
+    text-shadow: none;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,23 +48,34 @@
     height: 100%;
     background: var(--bg);
     color: var(--phosphor);
-    font-family: 'VT323', monospace;
+    font-family: var(--font-mono);
     font-size: 18px;
     overflow: hidden;
     user-select: none;
   }
 
-  /* CRT scanlines */
+  /* Strong CRT scanlines + red tint (domain style) */
   body::before {
     content: "";
     position: fixed;
     inset: 0;
-    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.22) 50%);
-    background-size: 100% 3px;
+    background:
+      linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%),
+      linear-gradient(90deg, rgba(255,0,0,0.04), rgba(0,0,0,0), rgba(255,0,0,0.04));
+    background-size: 100% 3px, 4px 100%;
     pointer-events: none;
     z-index: 9999;
   }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: var(--scanline-tint);
+    pointer-events: none;
+    z-index: 9998;
+  }
 
+  /* ========== BOOT ========== */
   #boot {
     position: fixed;
     inset: 0;
@@ -51,17 +87,16 @@
     z-index: 100;
     padding: 20px;
   }
-
   #boot.hidden { display: none; }
 
   .rocket-badge {
-    border: 2px solid var(--gray);
-    background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+    border: 2px solid #666;
+    background: linear-gradient(180deg, #2a2a2a 0%, #111 100%);
     padding: 8px 22px 10px;
-    margin-bottom: 30px;
+    margin-bottom: 28px;
     position: relative;
     letter-spacing: 3px;
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     color: #ddd;
   }
   .rocket-badge::after {
@@ -73,57 +108,62 @@
   }
 
   #boot h1 {
-    font-size: 1.6rem;
-    letter-spacing: 4px;
-    margin-bottom: 8px;
-    color: var(--phosphor);
+    font-size: 1.55rem;
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+    color: var(--phosphor-bright);
   }
   #boot .sub {
     color: var(--phosphor-dim);
-    margin-bottom: 28px;
-    font-size: 1rem;
+    margin-bottom: 26px;
+    font-size: 0.95rem;
   }
 
   #diagnostic {
-    width: min(520px, 95vw);
+    width: min(540px, 95vw);
     border: 1px solid var(--phosphor-dim);
-    background: #050505;
+    background: var(--bg-card);
     padding: 18px 20px;
   }
   #diagnostic .q {
-    margin-bottom: 14px;
-    line-height: 1.35;
+    margin-bottom: 12px;
+    line-height: 1.4;
     color: var(--phosphor-bright);
+    min-height: 3.2em;
   }
-  #diagnostic input, #diagnostic textarea {
+  #diagnostic textarea {
     width: 100%;
-    background: #0d0d0d;
+    background: #0a0a0a;
     border: 1px solid var(--border);
     color: var(--phosphor);
     font-family: inherit;
-    font-size: 1rem;
-    padding: 8px 10px;
+    font-size: 1.05rem;
+    padding: 10px;
     margin-bottom: 12px;
     outline: none;
+    height: 72px;
+    resize: none;
   }
-  #diagnostic textarea { height: 70px; resize: none; }
+  #diagnostic textarea:focus {
+    border-color: var(--primary);
+  }
 
   .bar-wrap {
-    margin: 10px 0 6px;
-    font-size: 0.9rem;
+    margin: 8px 0 4px;
+    font-size: 0.85rem;
     color: var(--phosphor-dim);
   }
   .bar {
-    height: 8px;
+    height: 9px;
     background: #1a1a1a;
     border: 1px solid var(--border);
     margin-top: 3px;
   }
   .bar-fill {
     height: 100%;
-    background: var(--phosphor);
+    background: var(--primary);
     width: 0%;
-    transition: width 0.4s;
+    transition: width 0.35s ease;
   }
 
   #diag-status {
@@ -132,27 +172,40 @@
     color: var(--phosphor-dim);
   }
 
+  .btn-row {
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
   button {
     font-family: inherit;
     background: transparent;
     border: 1px solid var(--phosphor-dim);
     color: var(--phosphor);
-    padding: 6px 16px;
+    padding: 8px 18px;
     cursor: pointer;
     font-size: 1rem;
     letter-spacing: 1px;
+    transition: background 0.15s, color 0.15s;
   }
   button:hover, button:focus {
-    background: var(--phosphor);
+    background: var(--primary);
     color: #000;
+    border-color: var(--primary);
     outline: none;
   }
+  button:active {
+    transform: scale(0.97);
+  }
   button:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: not-allowed;
+    pointer-events: none;
   }
 
-  /* ===== MAIN CONSOLE ===== */
+  /* ========== MAIN CONSOLE ========== */
   #console {
     display: none;
     height: 100%;
@@ -160,19 +213,18 @@
   }
   #console.active { display: flex; }
 
-  /* Header */
   #header {
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 6px 12px;
+    gap: 16px;
+    padding: 7px 12px;
     border-bottom: 1px solid var(--border);
-    background: #0d0d0d;
+    background: #0a0a0a;
     font-size: 0.95rem;
   }
   #header .badge {
-    border: 1px solid var(--gray);
+    border: 1px solid #555;
     padding: 2px 10px 3px;
     position: relative;
     color: #ccc;
@@ -190,16 +242,15 @@
     flex: 1;
     color: var(--phosphor-dim);
   }
-  #status-line span { color: var(--phosphor); }
+  #status-line span { color: var(--phosphor-bright); }
 
-  /* Body */
   #body {
     flex: 1;
     display: flex;
     min-height: 0;
+    position: relative;
   }
 
-  /* Main editor */
   #main {
     flex: 1;
     display: flex;
@@ -220,38 +271,38 @@
     outline: none;
     white-space: pre-wrap;
     overflow-y: auto;
-    caret-color: var(--phosphor-bright);
+    caret-color: var(--primary);
   }
-  #editor:focus { outline: none; }
 
   /* Side bay */
   #side {
-    width: 260px;
+    width: 270px;
     flex-shrink: 0;
-    background: #0c0c0c;
+    background: #0a0a0a;
     display: flex;
     flex-direction: column;
     padding: 10px;
-    gap: 12px;
+    gap: 11px;
     overflow-y: auto;
   }
 
   .panel {
     border: 1px solid var(--border);
-    padding: 8px 10px;
+    padding: 9px 11px;
+    background: var(--bg-card);
   }
   .panel-title {
     color: var(--phosphor-dim);
-    font-size: 0.85rem;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
+    font-size: 0.8rem;
+    letter-spacing: 1.5px;
+    margin-bottom: 7px;
     text-transform: uppercase;
   }
 
-  /* Video window */
+  /* Video */
   #video-win {
-    height: 110px;
-    background: #050505;
+    height: 108px;
+    background: #030303;
     border: 1px solid var(--phosphor-dim);
     position: relative;
     overflow: hidden;
@@ -265,9 +316,9 @@
     position: absolute;
     bottom: 4px;
     left: 6px;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--phosphor-dim);
-    opacity: 0.7;
+    opacity: 0.75;
   }
 
   /* Mood Organ */
@@ -275,59 +326,83 @@
     width: 100%;
     background: #0a0a0a;
     border: 1px solid var(--border);
-    color: var(--phosphor);
+    color: var(--phosphor-bright);
     font-family: inherit;
-    font-size: 1.3rem;
-    padding: 6px 8px;
+    font-size: 1.4rem;
+    padding: 7px 8px;
     text-align: center;
-    letter-spacing: 4px;
+    letter-spacing: 5px;
     outline: none;
   }
+  #mood-input:focus { border-color: var(--primary); }
   #mood-desc {
     margin-top: 6px;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--phosphor-dim);
-    min-height: 2.4em;
-    line-height: 1.25;
+    min-height: 2.5em;
+    line-height: 1.3;
   }
   .mood-presets {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 5px;
     margin-top: 8px;
   }
   .mood-presets button {
     font-size: 0.8rem;
-    padding: 3px 7px;
+    padding: 4px 8px;
     letter-spacing: 0;
   }
 
-  /* Knobs */
+  /* Real knobs */
   .knob-row {
     display: flex;
-    gap: 10px;
-    margin-top: 6px;
+    gap: 14px;
+    margin-top: 4px;
+    justify-content: center;
   }
-  .knob {
-    flex: 1;
+  .knob-wrap {
     text-align: center;
   }
-  .knob label {
+  .knob-wrap label {
     display: block;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--phosphor-dim);
-    margin-bottom: 3px;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
   }
-  .knob input[type=range] {
-    width: 100%;
-    accent-color: var(--phosphor);
+  .knob {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3a3a3a, #111 70%);
+    border: 2px solid #444;
+    position: relative;
+    cursor: grab;
+    box-shadow: inset 0 0 8px #000, 0 2px 4px rgba(0,0,0,0.6);
+    touch-action: none;
   }
-  .knob .val {
+  .knob:active { cursor: grabbing; }
+  .knob::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 3px;
+    height: 18px;
+    background: var(--primary);
+    transform: translateX(-50%);
+    border-radius: 1px;
+    transform-origin: 50% 24px;
+    /* rotation set by JS via --rot */
+    transform: translateX(-50%) rotate(var(--rot, -120deg));
+  }
+  .knob-val {
+    margin-top: 4px;
     font-size: 0.85rem;
     color: var(--phosphor);
   }
 
-  /* Channel + Species */
   select {
     width: 100%;
     background: #0a0a0a;
@@ -335,28 +410,27 @@
     color: var(--phosphor);
     font-family: inherit;
     font-size: 0.95rem;
-    padding: 5px 6px;
+    padding: 6px 7px;
     outline: none;
   }
+  select:focus { border-color: var(--primary); }
 
-  /* Footer status */
   #footer {
     flex-shrink: 0;
     border-top: 1px solid var(--border);
-    padding: 4px 12px;
-    font-size: 0.85rem;
+    padding: 5px 12px;
+    font-size: 0.82rem;
     color: var(--phosphor-dim);
     display: flex;
     justify-content: space-between;
-    background: #0d0d0d;
+    background: #0a0a0a;
   }
 
-  /* Restricted mode overlay */
   #restricted {
     display: none;
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,0.75);
+    background: rgba(0,0,0,0.78);
     z-index: 50;
     align-items: center;
     justify-content: center;
@@ -366,21 +440,20 @@
   #restricted.show { display: flex; }
   #restricted .box {
     border: 1px solid var(--red);
-    padding: 24px 30px;
+    padding: 24px 28px;
     background: #0a0a0a;
-    max-width: 420px;
+    max-width: 400px;
   }
 
   @media (max-width: 720px) {
-    #side { width: 200px; }
-    #header { font-size: 0.85rem; gap: 10px; }
+    #side { width: 210px; }
     body { font-size: 16px; }
   }
   @media (max-width: 560px) {
     #body { flex-direction: column; }
     #side {
       width: 100%;
-      height: 220px;
+      height: 240px;
       flex-direction: row;
       flex-wrap: wrap;
       overflow-x: auto;
@@ -391,7 +464,7 @@
 </head>
 <body>
 
-<!-- ========== BOOT / DIAGNOSTIC ========== -->
+<!-- BOOT / DIAGNOSTIC -->
 <div id="boot">
   <div class="rocket-badge">HERMES ROCKET</div>
   <h1>NEXUS-6 DIAGNOSTIC CONSOLE</h1>
@@ -399,21 +472,21 @@
 
   <div id="diagnostic">
     <div class="q" id="q-text">Initializing Voight-Kampff protocol…</div>
-    <textarea id="q-answer" placeholder="RESPONSE…" disabled></textarea>
+    <textarea id="q-answer" placeholder="TYPE RESPONSE THEN SUBMIT…"></textarea>
 
     <div class="bar-wrap">CAPILLARY RESPONSE <div class="bar"><div class="bar-fill" id="bar-cap"></div></div></div>
     <div class="bar-wrap">PUPIL FLUCTUATION <div class="bar"><div class="bar-fill" id="bar-pup"></div></div></div>
     <div class="bar-wrap">EMPATHY INDEX <div class="bar"><div class="bar-fill" id="bar-emp"></div></div></div>
 
     <div id="diag-status">STATUS: STANDBY</div>
-    <div style="margin-top:14px; display:flex; gap:10px;">
-      <button id="btn-next" disabled>SUBMIT RESPONSE</button>
-      <button id="btn-skip" style="opacity:0.5; font-size:0.85rem;">OVERRIDE (RESTRICTED)</button>
+    <div class="btn-row">
+      <button type="button" id="btn-next">SUBMIT RESPONSE</button>
+      <button type="button" id="btn-skip" style="opacity:0.6; font-size:0.85rem;">OVERRIDE → RESTRICTED</button>
     </div>
   </div>
 </div>
 
-<!-- ========== MAIN CONSOLE ========== -->
+<!-- MAIN CONSOLE -->
 <div id="console">
   <div id="header">
     <div class="badge">HERMES ROCKET</div>
@@ -426,16 +499,16 @@
     <div id="word-count">0 W</div>
   </div>
 
-  <div id="body" style="position:relative;">
+  <div id="body">
     <div id="restricted">
       <div class="box">
         <div style="color:var(--red); margin-bottom:12px; letter-spacing:2px;">RESTRICTED MODE</div>
         <div style="color:var(--phosphor-dim); margin-bottom:18px; line-height:1.4;">
           Empathy index below threshold.<br>
-          Full functions locked. Document buffer limited.<br>
+          Full functions locked. Buffer limited.<br>
           Re-run diagnostic or accept special status.
         </div>
-        <button id="btn-retest">RE-RUN DIAGNOSTIC</button>
+        <button type="button" id="btn-retest">RE-RUN DIAGNOSTIC</button>
       </div>
     </div>
 
@@ -444,7 +517,6 @@
     </div>
 
     <div id="side">
-      <!-- Video -->
       <div class="panel">
         <div class="panel-title">VIEWPORT</div>
         <div id="video-win">
@@ -453,39 +525,36 @@
         </div>
       </div>
 
-      <!-- Mood Organ -->
       <div class="panel">
         <div class="panel-title">MOOD ORGAN · PENFIELD</div>
         <input type="text" id="mood-input" maxlength="3" placeholder="000" value="210">
         <div id="mood-desc">210 · quiet focus for drafting</div>
         <div class="mood-presets">
-          <button data-m="3">3</button>
-          <button data-m="210">210</button>
-          <button data-m="382">382</button>
-          <button data-m="481">481</button>
-          <button data-m="594">594</button>
-          <button data-m="888">888</button>
+          <button type="button" data-m="3">3</button>
+          <button type="button" data-m="210">210</button>
+          <button type="button" data-m="382">382</button>
+          <button type="button" data-m="481">481</button>
+          <button type="button" data-m="594">594</button>
+          <button type="button" data-m="888">888</button>
         </div>
       </div>
 
-      <!-- Knobs -->
       <div class="panel">
         <div class="panel-title">CONTROLS</div>
         <div class="knob-row">
-          <div class="knob">
+          <div class="knob-wrap">
             <label>BEAM GAIN</label>
-            <input type="range" id="knob-beam" min="0.4" max="1.6" step="0.05" value="1.0">
-            <div class="val" id="val-beam">1.00×</div>
+            <div class="knob" id="knob-beam" style="--rot: -30deg;"></div>
+            <div class="knob-val" id="val-beam">1.00×</div>
           </div>
-          <div class="knob">
+          <div class="knob-wrap">
             <label>RECOIL</label>
-            <input type="range" id="knob-recoil" min="0" max="2" step="0.1" value="0.8">
-            <div class="val" id="val-recoil">0.8</div>
+            <div class="knob" id="knob-recoil" style="--rot: 0deg;"></div>
+            <div class="knob-val" id="val-recoil">0.8</div>
           </div>
         </div>
       </div>
 
-      <!-- Channel -->
       <div class="panel">
         <div class="panel-title">CHANNEL SELECTOR</div>
         <select id="channel">
@@ -497,19 +566,18 @@
         </select>
       </div>
 
-      <!-- Species / Phosphor -->
       <div class="panel">
         <div class="panel-title">PHOSPHOR · SPECIES</div>
         <select id="species">
-          <option value="#33ff66">Vaquita</option>
-          <option value="#44ee77">Javan Rhino</option>
-          <option value="#55dd88">Saola</option>
-          <option value="#66cc99">Sumatran Rhino</option>
-          <option value="#77bbaa">Slender-billed Curlew</option>
-          <option value="#88aabb">Christmas Island Shrew</option>
-          <option value="#9999cc">Nullarbor Bandicoot</option>
-          <option value="#aa88dd">Madeira Large White</option>
-          <option value="#bb77ee">Northern White Rhino</option>
+          <option value="#ff3333">Vaquita</option>
+          <option value="#ff4444">Javan Rhino</option>
+          <option value="#ff5555">Saola</option>
+          <option value="#ee4444">Sumatran Rhino</option>
+          <option value="#dd5555">Slender-billed Curlew</option>
+          <option value="#cc4444">Christmas Island Shrew</option>
+          <option value="#bb5555">Nullarbor Bandicoot</option>
+          <option value="#aa4444">Madeira Large White</option>
+          <option value="#994444">Northern White Rhino</option>
         </select>
       </div>
     </div>
@@ -523,7 +591,6 @@
 
 <script>
 (function () {
-  // ---------- Mood dictionary (novel + extensions) ----------
   const moods = {
     3:   "desire to dial a setting",
     210: "quiet focus for drafting",
@@ -538,21 +605,19 @@
     720: "warm positive affect · mild amusement"
   };
 
-  // ---------- Diagnostic questions ----------
   const questions = [
-    { t: "You are walking in a desert. You see a tortoise on its back, baking in the sun. You flip it over. Why?", key: ["help", "save", "suffer", "pain", "mercy", "kill", "leave", "ignore"] },
-    { t: "A wasp lands on your arm. You feel its legs. Do you brush it away or watch?", key: ["brush", "kill", "watch", "curious", "fear", "sting"] },
-    { t: "You find a calfskin wallet on the street. Inside is a photo of a child. What do you do first?", key: ["return", "keep", "photo", "child", "owner", "money"] },
-    { t: "You hear a dog howling at night in an empty building. You go closer. What do you expect to feel?", key: ["pity", "fear", "curious", "sad", "ignore", "help", "animal"] },
-    { t: "Someone offers you a real owl, not electric. The price is everything you own. Do you accept?", key: ["yes", "no", "real", "own", "animal", "worth", "life"] }
+    { t: "You are walking in a desert. You see a tortoise on its back, baking in the sun. You flip it over. Why?", key: ["help","save","suffer","pain","mercy","kill","leave","ignore","torture","die"] },
+    { t: "A wasp lands on your arm. You feel its legs. Do you brush it away or watch?", key: ["brush","kill","watch","curious","fear","sting","leave","swat"] },
+    { t: "You find a calfskin wallet on the street. Inside is a photo of a child. What do you do first?", key: ["return","keep","photo","child","owner","money","wallet","find"] },
+    { t: "You hear a dog howling at night in an empty building. You go closer. What do you expect to feel?", key: ["pity","fear","curious","sad","ignore","help","animal","lonely","pain"] },
+    { t: "Someone offers you a real owl, not electric. The price is everything you own. Do you accept?", key: ["yes","no","real","own","animal","worth","life","owl","buy","refuse"] }
   ];
 
   let qIndex = 0;
   let empathyScore = 0;
-  let cleared = false;
   let restricted = false;
 
-  // ---------- Elements ----------
+  // Elements
   const boot = document.getElementById('boot');
   const consoleEl = document.getElementById('console');
   const qText = document.getElementById('q-text');
@@ -569,39 +634,44 @@
   const moodDesc = document.getElementById('mood-desc');
   const channelSel = document.getElementById('channel');
   const speciesSel = document.getElementById('species');
-  const knobBeam = document.getElementById('knob-beam');
-  const knobRecoil = document.getElementById('knob-recoil');
 
-  // ---------- Boot sequence ----------
-  setTimeout(() => {
+  // Start diagnostic immediately
+  function startDiagnostic() {
+    qIndex = 0;
+    empathyScore = 0;
     qText.textContent = questions[0].t;
-    qAnswer.disabled = false;
-    btnNext.disabled = false;
-    diagStatus.textContent = "STATUS: QUESTION 1 / " + questions.length;
+    qAnswer.value = "";
     qAnswer.focus();
-  }, 900);
+    diagStatus.textContent = "STATUS: QUESTION 1 / " + questions.length;
+    barCap.style.width = "8%";
+    barPup.style.width = "5%";
+    barEmp.style.width = "0%";
+  }
+  // small delay so DOM is ready, then start
+  setTimeout(startDiagnostic, 400);
 
   function scoreAnswer(text, keys) {
-    const lower = text.toLowerCase();
+    const lower = (text || "").toLowerCase();
     let hits = 0;
     keys.forEach(k => { if (lower.includes(k)) hits++; });
-    // length + emotional words bonus
-    const lenBonus = Math.min(text.trim().length / 40, 1.5);
-    return Math.min(hits * 12 + lenBonus * 8 + (Math.random() * 6), 28);
+    const lenBonus = Math.min((text || "").trim().length / 35, 1.8);
+    return Math.min(hits * 11 + lenBonus * 9 + Math.random() * 5, 26);
   }
 
   function updateBars(partial) {
-    const cap = Math.min(100, 20 + partial * 2.2 + Math.random() * 15);
-    const pup = Math.min(100, 15 + partial * 2.5 + Math.random() * 18);
+    const cap = Math.min(100, 18 + partial * 2.4 + Math.random() * 14);
+    const pup = Math.min(100, 12 + partial * 2.6 + Math.random() * 16);
     barCap.style.width = cap + "%";
     barPup.style.width = pup + "%";
     barEmp.style.width = Math.min(100, empathyScore) + "%";
   }
 
-  btnNext.addEventListener('click', () => {
+  btnNext.addEventListener('click', function () {
     const ans = qAnswer.value.trim();
-    if (!ans) return;
-
+    if (!ans) {
+      qAnswer.focus();
+      return;
+    }
     const pts = scoreAnswer(ans, questions[qIndex].key);
     empathyScore += pts;
     updateBars(pts);
@@ -613,39 +683,42 @@
       diagStatus.textContent = "STATUS: QUESTION " + (qIndex + 1) + " / " + questions.length;
       qAnswer.focus();
     } else {
-      // finish
       const final = Math.min(100, Math.round(empathyScore));
       barEmp.style.width = final + "%";
       diagStatus.textContent = "FINAL EMPATHY INDEX: " + final + "%";
-
-      setTimeout(() => {
-        if (final >= 42) {
-          cleared = true;
-          enterConsole(final);
+      setTimeout(function () {
+        if (final >= 40) {
+          enterConsole(final, false);
         } else {
-          restricted = true;
-          enterConsole(final);
+          enterConsole(final, true);
         }
-      }, 1100);
+      }, 900);
     }
   });
 
-  btnSkip.addEventListener('click', () => {
-    restricted = true;
-    empathyScore = 18;
-    enterConsole(18);
+  btnSkip.addEventListener('click', function () {
+    enterConsole(15, true);
   });
 
-  document.getElementById('btn-retest').addEventListener('click', () => {
+  document.getElementById('btn-retest').addEventListener('click', function () {
     location.reload();
   });
 
-  function enterConsole(score) {
+  // Allow Enter in textarea to submit (Ctrl+Enter or just make button primary)
+  qAnswer.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      btnNext.click();
+    }
+  });
+
+  function enterConsole(score, isRestricted) {
+    restricted = isRestricted;
     boot.classList.add('hidden');
     consoleEl.classList.add('active');
     document.getElementById('st-emp').textContent = String(score).padStart(2, '0');
-    document.getElementById('st-main').textContent = restricted ? "SPECIAL / RESTRICTED" : "N6 CLEARED";
-    if (restricted) {
+    document.getElementById('st-main').textContent = isRestricted ? "SPECIAL / RESTRICTED" : "N6 CLEARED";
+    if (isRestricted) {
       restrictedEl.classList.add('show');
       editor.placeholder = "BUFFER LIMITED · RESTRICTED MODE";
     }
@@ -655,7 +728,7 @@
     applyMood(210);
   }
 
-  // ---------- Mood Organ ----------
+  // Mood
   function applyMood(code) {
     const c = parseInt(code, 10) || 0;
     moodInput.value = String(c).padStart(3, '0');
@@ -663,71 +736,109 @@
     moodDesc.textContent = c + " · " + desc;
     document.getElementById('footer-mood').textContent = "MOOD " + c;
 
-    // visual feedback on editor
-    const intensity = 0.7 + (c % 10) * 0.03;
-    editor.style.opacity = intensity;
-    if (c === 888) {
-      document.getElementById('video-label').textContent = "FEED · DESIRE TO WATCH";
-    } else if (c === 481) {
-      document.getElementById('video-label').textContent = "FEED · HOPE VECTOR";
-    } else if (c === 670) {
-      document.getElementById('video-label').textContent = "FEED · SELF-ACCUSATORY";
-    } else {
-      document.getElementById('video-label').textContent = "FEED · IDLE";
-    }
+    editor.style.opacity = 0.75 + (c % 10) * 0.025;
+    const label = document.getElementById('video-label');
+    if (c === 888) label.textContent = "FEED · DESIRE TO WATCH";
+    else if (c === 481) label.textContent = "FEED · HOPE VECTOR";
+    else if (c === 670) label.textContent = "FEED · SELF-ACCUSATORY";
+    else label.textContent = "FEED · IDLE";
     saveToHash();
   }
 
-  moodInput.addEventListener('change', () => applyMood(moodInput.value));
-  moodInput.addEventListener('keydown', e => {
+  moodInput.addEventListener('change', function () { applyMood(moodInput.value); });
+  moodInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') applyMood(moodInput.value);
   });
-  document.querySelectorAll('.mood-presets button').forEach(b => {
-    b.addEventListener('click', () => applyMood(b.dataset.m));
+  document.querySelectorAll('.mood-presets button').forEach(function (b) {
+    b.addEventListener('click', function () { applyMood(b.dataset.m); });
   });
 
-  // ---------- Knobs ----------
-  knobBeam.addEventListener('input', () => {
-    const v = parseFloat(knobBeam.value);
-    document.getElementById('val-beam').textContent = v.toFixed(2) + "×";
-    editor.style.filter = `brightness(${v})`;
-  });
-  knobRecoil.addEventListener('input', () => {
-    const v = parseFloat(knobRecoil.value);
-    document.getElementById('val-recoil').textContent = v.toFixed(1);
-    editor.style.letterSpacing = (v * 0.4) + "px";
-  });
+  // Real rotatable knobs
+  function makeKnob(el, valEl, min, max, initial, onChange) {
+    let value = initial;
+    let dragging = false;
+    let startY = 0;
+    let startVal = 0;
 
-  // ---------- Channel & Species ----------
-  channelSel.addEventListener('change', () => {
+    function setVisual(v) {
+      // map value to rotation -135deg .. +135deg
+      const t = (v - min) / (max - min);
+      const deg = -135 + t * 270;
+      el.style.setProperty('--rot', deg + 'deg');
+      onChange(v);
+    }
+    setVisual(value);
+
+    function start(e) {
+      dragging = true;
+      startY = (e.touches ? e.touches[0].clientY : e.clientY);
+      startVal = value;
+      e.preventDefault();
+    }
+    function move(e) {
+      if (!dragging) return;
+      const y = (e.touches ? e.touches[0].clientY : e.clientY);
+      const delta = (startY - y) / 80; // sensitivity
+      value = Math.max(min, Math.min(max, startVal + delta * (max - min)));
+      setVisual(value);
+    }
+    function end() { dragging = false; }
+
+    el.addEventListener('mousedown', start);
+    el.addEventListener('touchstart', start, { passive: false });
+    window.addEventListener('mousemove', move);
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('mouseup', end);
+    window.addEventListener('touchend', end);
+  }
+
+  makeKnob(
+    document.getElementById('knob-beam'),
+    document.getElementById('val-beam'),
+    0.45, 1.55, 1.0,
+    function (v) {
+      document.getElementById('val-beam').textContent = v.toFixed(2) + '×';
+      editor.style.filter = 'brightness(' + v + ')';
+    }
+  );
+  makeKnob(
+    document.getElementById('knob-recoil'),
+    document.getElementById('val-recoil'),
+    0, 2.0, 0.8,
+    function (v) {
+      document.getElementById('val-recoil').textContent = v.toFixed(1);
+      editor.style.letterSpacing = (v * 0.35) + 'px';
+    }
+  );
+
+  // Channel & species
+  channelSel.addEventListener('change', function () {
     document.getElementById('st-ch').textContent = channelSel.value;
-    if (channelSel.value === "CONJURE") {
-      editor.style.textShadow = "0 0 6px currentColor";
-    } else if (channelSel.value === "EMPATHY") {
-      editor.style.textShadow = "0 0 4px #33ff66";
+    if (channelSel.value === 'CONJURE') {
+      editor.style.textShadow = '0 0 7px currentColor';
+    } else if (channelSel.value === 'EMPATHY') {
+      editor.style.textShadow = '0 0 5px #ff3333';
     } else {
-      editor.style.textShadow = "none";
+      editor.style.textShadow = 'none';
     }
     saveToHash();
   });
 
-  speciesSel.addEventListener('change', () => {
+  speciesSel.addEventListener('change', function () {
     const col = speciesSel.value;
     document.documentElement.style.setProperty('--phosphor', col);
     document.documentElement.style.setProperty('--phosphor-bright', col);
-    // derive dim
-    document.documentElement.style.setProperty('--phosphor-dim', col + "99");
+    document.documentElement.style.setProperty('--phosphor-dim', col + '99');
     saveToHash();
   });
 
-  // ---------- Word count ----------
-  editor.addEventListener('input', () => {
+  // Word count + save
+  editor.addEventListener('input', function () {
     const words = editor.value.trim().split(/\s+/).filter(Boolean).length;
-    document.getElementById('word-count').textContent = words + " W";
+    document.getElementById('word-count').textContent = words + ' W';
     saveToHash();
   });
 
-  // ---------- URL Hash persistence ----------
   function saveToHash() {
     const data = {
       t: editor.value,
@@ -738,16 +849,14 @@
       r: restricted ? 1 : 0
     };
     try {
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-      history.replaceState(null, '', '#' + encoded);
+      history.replaceState(null, '', '#' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
     } catch (e) {}
   }
 
   function loadFromHash() {
-    if (!location.hash || location.hash.length < 10) return;
+    if (!location.hash || location.hash.length < 12) return;
     try {
-      const raw = decodeURIComponent(escape(atob(location.hash.slice(1))));
-      const data = JSON.parse(raw);
+      const data = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
       if (data.t) editor.value = data.t;
       if (data.m) applyMood(data.m);
       if (data.c) {
@@ -764,60 +873,51 @@
         restrictedEl.classList.add('show');
       }
       const words = editor.value.trim().split(/\s+/).filter(Boolean).length;
-      document.getElementById('word-count').textContent = words + " W";
+      document.getElementById('word-count').textContent = words + ' W';
     } catch (e) {}
   }
 
-  // ---------- Simple phosphor video ----------
+  // Phosphor video
   function startVideo() {
     const canvas = document.getElementById('video-canvas');
     const ctx = canvas.getContext('2d');
-    let w, h;
-
+    let w, h, t = 0;
     function resize() {
-      w = canvas.width = canvas.offsetWidth;
-      h = canvas.height = canvas.offsetHeight;
+      w = canvas.width = canvas.offsetWidth * 1.5;
+      h = canvas.height = canvas.offsetHeight * 1.5;
     }
     resize();
     window.addEventListener('resize', resize);
 
-    let t = 0;
     function draw() {
-      t += 0.02;
-      ctx.fillStyle = '#050505';
+      t += 0.018;
+      ctx.fillStyle = '#030303';
       ctx.fillRect(0, 0, w, h);
 
-      // noise
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 90; i++) {
         const x = Math.random() * w;
         const y = Math.random() * h;
-        const bright = Math.random() > 0.7;
-        ctx.fillStyle = bright ? 'rgba(51,255,102,0.35)' : 'rgba(30,80,40,0.2)';
-        ctx.fillRect(x, y, 1.5, 1.5);
+        ctx.fillStyle = Math.random() > 0.65 ? 'rgba(255,40,40,0.32)' : 'rgba(80,10,10,0.18)';
+        ctx.fillRect(x, y, 2, 2);
       }
+      const scanY = (t * 14) % (h + 30) - 15;
+      ctx.fillStyle = 'rgba(255,30,30,0.08)';
+      ctx.fillRect(0, scanY, w, 8);
 
-      // slow scan
-      const scanY = (t * 12) % (h + 20) - 10;
-      ctx.fillStyle = 'rgba(51,255,102,0.07)';
-      ctx.fillRect(0, scanY, w, 6);
-
-      // occasional pulse
-      if (Math.sin(t * 0.7) > 0.92) {
-        ctx.fillStyle = 'rgba(51,255,102,0.12)';
+      if (Math.sin(t * 0.6) > 0.93) {
+        ctx.fillStyle = 'rgba(255,40,40,0.1)';
         ctx.fillRect(0, 0, w, h);
       }
-
       requestAnimationFrame(draw);
     }
     draw();
   }
 
-  // keyboard help
-  editor.addEventListener('keydown', e => {
+  editor.addEventListener('keydown', function (e) {
     if (e.ctrlKey && e.key === 's') {
       e.preventDefault();
       saveToHash();
-      document.getElementById('st-reg').textContent = "0x" + Math.floor(Math.random()*0xfff).toString(16).toUpperCase();
+      document.getElementById('st-reg').textContent = '0x' + Math.floor(Math.random() * 0xfff).toString(16).toUpperCase();
     }
   });
 })();
