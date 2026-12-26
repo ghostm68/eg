@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS-6 DIAGNOSTIC CONSOLE · HERMES ROCKET</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --phosphor: #33ff66;
+    --phosphor-dim: #1a9933;
+    --phosphor-bright: #66ff99;
+    --red: #cc2233;
+    --gray: #8a8a8a;
+    --panel: #111;
+    --border: #2a2a2a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body, html {
+    height: 100%;
+    background: var(--bg);
+    color: var(--phosphor);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* CRT scanlines */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.22) 50%);
+    background-size: 100% 3px;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  #boot {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  #boot.hidden { display: none; }
+
+  .rocket-badge {
+    border: 2px solid var(--gray);
+    background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+    padding: 8px 22px 10px;
+    margin-bottom: 30px;
+    position: relative;
+    letter-spacing: 3px;
+    font-size: 1.4rem;
+    color: #ddd;
+  }
+  .rocket-badge::after {
+    content: "";
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--red);
+  }
+
+  #boot h1 {
+    font-size: 1.6rem;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+    color: var(--phosphor);
+  }
+  #boot .sub {
+    color: var(--phosphor-dim);
+    margin-bottom: 28px;
+    font-size: 1rem;
+  }
+
+  #diagnostic {
+    width: min(520px, 95vw);
+    border: 1px solid var(--phosphor-dim);
+    background: #050505;
+    padding: 18px 20px;
+  }
+  #diagnostic .q {
+    margin-bottom: 14px;
+    line-height: 1.35;
+    color: var(--phosphor-bright);
+  }
+  #diagnostic input, #diagnostic textarea {
+    width: 100%;
+    background: #0d0d0d;
+    border: 1px solid var(--border);
+    color: var(--phosphor);
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  #diagnostic textarea { height: 70px; resize: none; }
+
+  .bar-wrap {
+    margin: 10px 0 6px;
+    font-size: 0.9rem;
+    color: var(--phosphor-dim);
+  }
+  .bar {
+    height: 8px;
+    background: #1a1a1a;
+    border: 1px solid var(--border);
+    margin-top: 3px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--phosphor);
+    width: 0%;
+    transition: width 0.4s;
+  }
+
+  #diag-status {
+    margin-top: 12px;
+    font-size: 0.95rem;
+    color: var(--phosphor-dim);
+  }
+
+  button {
+    font-family: inherit;
+    background: transparent;
+    border: 1px solid var(--phosphor-dim);
+    color: var(--phosphor);
+    padding: 6px 16px;
+    cursor: pointer;
+    font-size: 1rem;
+    letter-spacing: 1px;
+  }
+  button:hover, button:focus {
+    background: var(--phosphor);
+    color: #000;
+    outline: none;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ===== MAIN CONSOLE ===== */
+  #console {
+    display: none;
+    height: 100%;
+    flex-direction: column;
+  }
+  #console.active { display: flex; }
+
+  /* Header */
+  #header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+    background: #0d0d0d;
+    font-size: 0.95rem;
+  }
+  #header .badge {
+    border: 1px solid var(--gray);
+    padding: 2px 10px 3px;
+    position: relative;
+    color: #ccc;
+    letter-spacing: 2px;
+    font-size: 0.9rem;
+  }
+  #header .badge::after {
+    content: "";
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--red);
+  }
+  #status-line {
+    flex: 1;
+    color: var(--phosphor-dim);
+  }
+  #status-line span { color: var(--phosphor); }
+
+  /* Body */
+  #body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* Main editor */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-right: 1px solid var(--border);
+  }
+  #editor {
+    flex: 1;
+    background: transparent;
+    color: var(--phosphor);
+    border: none;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 1.15rem;
+    line-height: 1.35;
+    resize: none;
+    outline: none;
+    white-space: pre-wrap;
+    overflow-y: auto;
+    caret-color: var(--phosphor-bright);
+  }
+  #editor:focus { outline: none; }
+
+  /* Side bay */
+  #side {
+    width: 260px;
+    flex-shrink: 0;
+    background: #0c0c0c;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .panel {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  .panel-title {
+    color: var(--phosphor-dim);
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  /* Video window */
+  #video-win {
+    height: 110px;
+    background: #050505;
+    border: 1px solid var(--phosphor-dim);
+    position: relative;
+    overflow: hidden;
+  }
+  #video-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #video-label {
+    position: absolute;
+    bottom: 4px;
+    left: 6px;
+    font-size: 0.75rem;
+    color: var(--phosphor-dim);
+    opacity: 0.7;
+  }
+
+  /* Mood Organ */
+  #mood-input {
+    width: 100%;
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    color: var(--phosphor);
+    font-family: inherit;
+    font-size: 1.3rem;
+    padding: 6px 8px;
+    text-align: center;
+    letter-spacing: 4px;
+    outline: none;
+  }
+  #mood-desc {
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--phosphor-dim);
+    min-height: 2.4em;
+    line-height: 1.25;
+  }
+  .mood-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .mood-presets button {
+    font-size: 0.8rem;
+    padding: 3px 7px;
+    letter-spacing: 0;
+  }
+
+  /* Knobs */
+  .knob-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .knob {
+    flex: 1;
+    text-align: center;
+  }
+  .knob label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--phosphor-dim);
+    margin-bottom: 3px;
+  }
+  .knob input[type=range] {
+    width: 100%;
+    accent-color: var(--phosphor);
+  }
+  .knob .val {
+    font-size: 0.85rem;
+    color: var(--phosphor);
+  }
+
+  /* Channel + Species */
+  select {
+    width: 100%;
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    color: var(--phosphor);
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 5px 6px;
+    outline: none;
+  }
+
+  /* Footer status */
+  #footer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+    padding: 4px 12px;
+    font-size: 0.85rem;
+    color: var(--phosphor-dim);
+    display: flex;
+    justify-content: space-between;
+    background: #0d0d0d;
+  }
+
+  /* Restricted mode overlay */
+  #restricted {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  #restricted.show { display: flex; }
+  #restricted .box {
+    border: 1px solid var(--red);
+    padding: 24px 30px;
+    background: #0a0a0a;
+    max-width: 420px;
+  }
+
+  @media (max-width: 720px) {
+    #side { width: 200px; }
+    #header { font-size: 0.85rem; gap: 10px; }
+    body { font-size: 16px; }
+  }
+  @media (max-width: 560px) {
+    #body { flex-direction: column; }
+    #side {
+      width: 100%;
+      height: 220px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      overflow-x: auto;
+    }
+    #main { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== BOOT / DIAGNOSTIC ========== -->
+<div id="boot">
+  <div class="rocket-badge">HERMES ROCKET</div>
+  <h1>NEXUS-6 DIAGNOSTIC CONSOLE</h1>
+  <div class="sub">EMPATHY VERIFICATION REQUIRED · WORDSTAR.NEXUS/6</div>
+
+  <div id="diagnostic">
+    <div class="q" id="q-text">Initializing Voight-Kampff protocol…</div>
+    <textarea id="q-answer" placeholder="RESPONSE…" disabled></textarea>
+
+    <div class="bar-wrap">CAPILLARY RESPONSE <div class="bar"><div class="bar-fill" id="bar-cap"></div></div></div>
+    <div class="bar-wrap">PUPIL FLUCTUATION <div class="bar"><div class="bar-fill" id="bar-pup"></div></div></div>
+    <div class="bar-wrap">EMPATHY INDEX <div class="bar"><div class="bar-fill" id="bar-emp"></div></div></div>
+
+    <div id="diag-status">STATUS: STANDBY</div>
+    <div style="margin-top:14px; display:flex; gap:10px;">
+      <button id="btn-next" disabled>SUBMIT RESPONSE</button>
+      <button id="btn-skip" style="opacity:0.5; font-size:0.85rem;">OVERRIDE (RESTRICTED)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN CONSOLE ========== -->
+<div id="console">
+  <div id="header">
+    <div class="badge">HERMES ROCKET</div>
+    <div id="status-line">
+      STATUS: <span id="st-main">N6 CLEARED</span> ·
+      EMPATHY <span id="st-emp">00</span>% ·
+      REG <span id="st-reg">0x7E3</span> ·
+      CH <span id="st-ch">RAW</span>
+    </div>
+    <div id="word-count">0 W</div>
+  </div>
+
+  <div id="body" style="position:relative;">
+    <div id="restricted">
+      <div class="box">
+        <div style="color:var(--red); margin-bottom:12px; letter-spacing:2px;">RESTRICTED MODE</div>
+        <div style="color:var(--phosphor-dim); margin-bottom:18px; line-height:1.4;">
+          Empathy index below threshold.<br>
+          Full functions locked. Document buffer limited.<br>
+          Re-run diagnostic or accept special status.
+        </div>
+        <button id="btn-retest">RE-RUN DIAGNOSTIC</button>
+      </div>
+    </div>
+
+    <div id="main">
+      <textarea id="editor" spellcheck="false" placeholder="READY FOR INPUT."></textarea>
+    </div>
+
+    <div id="side">
+      <!-- Video -->
+      <div class="panel">
+        <div class="panel-title">VIEWPORT</div>
+        <div id="video-win">
+          <canvas id="video-canvas"></canvas>
+          <div id="video-label">FEED · IDLE</div>
+        </div>
+      </div>
+
+      <!-- Mood Organ -->
+      <div class="panel">
+        <div class="panel-title">MOOD ORGAN · PENFIELD</div>
+        <input type="text" id="mood-input" maxlength="3" placeholder="000" value="210">
+        <div id="mood-desc">210 · quiet focus for drafting</div>
+        <div class="mood-presets">
+          <button data-m="3">3</button>
+          <button data-m="210">210</button>
+          <button data-m="382">382</button>
+          <button data-m="481">481</button>
+          <button data-m="594">594</button>
+          <button data-m="888">888</button>
+        </div>
+      </div>
+
+      <!-- Knobs -->
+      <div class="panel">
+        <div class="panel-title">CONTROLS</div>
+        <div class="knob-row">
+          <div class="knob">
+            <label>BEAM GAIN</label>
+            <input type="range" id="knob-beam" min="0.4" max="1.6" step="0.05" value="1.0">
+            <div class="val" id="val-beam">1.00×</div>
+          </div>
+          <div class="knob">
+            <label>RECOIL</label>
+            <input type="range" id="knob-recoil" min="0" max="2" step="0.1" value="0.8">
+            <div class="val" id="val-recoil">0.8</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Channel -->
+      <div class="panel">
+        <div class="panel-title">CHANNEL SELECTOR</div>
+        <select id="channel">
+          <option value="RAW">RAW</option>
+          <option value="FORMATTED">FORMATTED</option>
+          <option value="DICTATEL">DICTATEL</option>
+          <option value="EMPATHY">EMPATHY FEED</option>
+          <option value="CONJURE">CONJURE</option>
+        </select>
+      </div>
+
+      <!-- Species / Phosphor -->
+      <div class="panel">
+        <div class="panel-title">PHOSPHOR · SPECIES</div>
+        <select id="species">
+          <option value="#33ff66">Vaquita</option>
+          <option value="#44ee77">Javan Rhino</option>
+          <option value="#55dd88">Saola</option>
+          <option value="#66cc99">Sumatran Rhino</option>
+          <option value="#77bbaa">Slender-billed Curlew</option>
+          <option value="#88aabb">Christmas Island Shrew</option>
+          <option value="#9999cc">Nullarbor Bandicoot</option>
+          <option value="#aa88dd">Madeira Large White</option>
+          <option value="#bb77ee">Northern White Rhino</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer">
+    <span>SYS · URL-HASH ACTIVE · NO SERVER</span>
+    <span id="footer-mood">MOOD 210</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---------- Mood dictionary (novel + extensions) ----------
+  const moods = {
+    3:   "desire to dial a setting",
+    210: "quiet focus for drafting",
+    382: "tolerance / mild gratitude",
+    481: "awareness of manifold future possibilities · new hope",
+    594: "pleased acknowledgment of superior wisdom",
+    888: "desire to watch TV, no matter what is on",
+    100: "businesslike professional detachment",
+    305: "mild aesthetic satisfaction",
+    450: "creative and fresh attitude toward the work",
+    670: "self-accusatory depression (scheduled)",
+    720: "warm positive affect · mild amusement"
+  };
+
+  // ---------- Diagnostic questions ----------
+  const questions = [
+    { t: "You are walking in a desert. You see a tortoise on its back, baking in the sun. You flip it over. Why?", key: ["help", "save", "suffer", "pain", "mercy", "kill", "leave", "ignore"] },
+    { t: "A wasp lands on your arm. You feel its legs. Do you brush it away or watch?", key: ["brush", "kill", "watch", "curious", "fear", "sting"] },
+    { t: "You find a calfskin wallet on the street. Inside is a photo of a child. What do you do first?", key: ["return", "keep", "photo", "child", "owner", "money"] },
+    { t: "You hear a dog howling at night in an empty building. You go closer. What do you expect to feel?", key: ["pity", "fear", "curious", "sad", "ignore", "help", "animal"] },
+    { t: "Someone offers you a real owl, not electric. The price is everything you own. Do you accept?", key: ["yes", "no", "real", "own", "animal", "worth", "life"] }
+  ];
+
+  let qIndex = 0;
+  let empathyScore = 0;
+  let cleared = false;
+  let restricted = false;
+
+  // ---------- Elements ----------
+  const boot = document.getElementById('boot');
+  const consoleEl = document.getElementById('console');
+  const qText = document.getElementById('q-text');
+  const qAnswer = document.getElementById('q-answer');
+  const btnNext = document.getElementById('btn-next');
+  const btnSkip = document.getElementById('btn-skip');
+  const barCap = document.getElementById('bar-cap');
+  const barPup = document.getElementById('bar-pup');
+  const barEmp = document.getElementById('bar-emp');
+  const diagStatus = document.getElementById('diag-status');
+  const editor = document.getElementById('editor');
+  const restrictedEl = document.getElementById('restricted');
+  const moodInput = document.getElementById('mood-input');
+  const moodDesc = document.getElementById('mood-desc');
+  const channelSel = document.getElementById('channel');
+  const speciesSel = document.getElementById('species');
+  const knobBeam = document.getElementById('knob-beam');
+  const knobRecoil = document.getElementById('knob-recoil');
+
+  // ---------- Boot sequence ----------
+  setTimeout(() => {
+    qText.textContent = questions[0].t;
+    qAnswer.disabled = false;
+    btnNext.disabled = false;
+    diagStatus.textContent = "STATUS: QUESTION 1 / " + questions.length;
+    qAnswer.focus();
+  }, 900);
+
+  function scoreAnswer(text, keys) {
+    const lower = text.toLowerCase();
+    let hits = 0;
+    keys.forEach(k => { if (lower.includes(k)) hits++; });
+    // length + emotional words bonus
+    const lenBonus = Math.min(text.trim().length / 40, 1.5);
+    return Math.min(hits * 12 + lenBonus * 8 + (Math.random() * 6), 28);
+  }
+
+  function updateBars(partial) {
+    const cap = Math.min(100, 20 + partial * 2.2 + Math.random() * 15);
+    const pup = Math.min(100, 15 + partial * 2.5 + Math.random() * 18);
+    barCap.style.width = cap + "%";
+    barPup.style.width = pup + "%";
+    barEmp.style.width = Math.min(100, empathyScore) + "%";
+  }
+
+  btnNext.addEventListener('click', () => {
+    const ans = qAnswer.value.trim();
+    if (!ans) return;
+
+    const pts = scoreAnswer(ans, questions[qIndex].key);
+    empathyScore += pts;
+    updateBars(pts);
+
+    qIndex++;
+    if (qIndex < questions.length) {
+      qText.textContent = questions[qIndex].t;
+      qAnswer.value = "";
+      diagStatus.textContent = "STATUS: QUESTION " + (qIndex + 1) + " / " + questions.length;
+      qAnswer.focus();
+    } else {
+      // finish
+      const final = Math.min(100, Math.round(empathyScore));
+      barEmp.style.width = final + "%";
+      diagStatus.textContent = "FINAL EMPATHY INDEX: " + final + "%";
+
+      setTimeout(() => {
+        if (final >= 42) {
+          cleared = true;
+          enterConsole(final);
+        } else {
+          restricted = true;
+          enterConsole(final);
+        }
+      }, 1100);
+    }
+  });
+
+  btnSkip.addEventListener('click', () => {
+    restricted = true;
+    empathyScore = 18;
+    enterConsole(18);
+  });
+
+  document.getElementById('btn-retest').addEventListener('click', () => {
+    location.reload();
+  });
+
+  function enterConsole(score) {
+    boot.classList.add('hidden');
+    consoleEl.classList.add('active');
+    document.getElementById('st-emp').textContent = String(score).padStart(2, '0');
+    document.getElementById('st-main').textContent = restricted ? "SPECIAL / RESTRICTED" : "N6 CLEARED";
+    if (restricted) {
+      restrictedEl.classList.add('show');
+      editor.placeholder = "BUFFER LIMITED · RESTRICTED MODE";
+    }
+    loadFromHash();
+    editor.focus();
+    startVideo();
+    applyMood(210);
+  }
+
+  // ---------- Mood Organ ----------
+  function applyMood(code) {
+    const c = parseInt(code, 10) || 0;
+    moodInput.value = String(c).padStart(3, '0');
+    const desc = moods[c] || "unlisted configuration · experimental";
+    moodDesc.textContent = c + " · " + desc;
+    document.getElementById('footer-mood').textContent = "MOOD " + c;
+
+    // visual feedback on editor
+    const intensity = 0.7 + (c % 10) * 0.03;
+    editor.style.opacity = intensity;
+    if (c === 888) {
+      document.getElementById('video-label').textContent = "FEED · DESIRE TO WATCH";
+    } else if (c === 481) {
+      document.getElementById('video-label').textContent = "FEED · HOPE VECTOR";
+    } else if (c === 670) {
+      document.getElementById('video-label').textContent = "FEED · SELF-ACCUSATORY";
+    } else {
+      document.getElementById('video-label').textContent = "FEED · IDLE";
+    }
+    saveToHash();
+  }
+
+  moodInput.addEventListener('change', () => applyMood(moodInput.value));
+  moodInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') applyMood(moodInput.value);
+  });
+  document.querySelectorAll('.mood-presets button').forEach(b => {
+    b.addEventListener('click', () => applyMood(b.dataset.m));
+  });
+
+  // ---------- Knobs ----------
+  knobBeam.addEventListener('input', () => {
+    const v = parseFloat(knobBeam.value);
+    document.getElementById('val-beam').textContent = v.toFixed(2) + "×";
+    editor.style.filter = `brightness(${v})`;
+  });
+  knobRecoil.addEventListener('input', () => {
+    const v = parseFloat(knobRecoil.value);
+    document.getElementById('val-recoil').textContent = v.toFixed(1);
+    editor.style.letterSpacing = (v * 0.4) + "px";
+  });
+
+  // ---------- Channel & Species ----------
+  channelSel.addEventListener('change', () => {
+    document.getElementById('st-ch').textContent = channelSel.value;
+    if (channelSel.value === "CONJURE") {
+      editor.style.textShadow = "0 0 6px currentColor";
+    } else if (channelSel.value === "EMPATHY") {
+      editor.style.textShadow = "0 0 4px #33ff66";
+    } else {
+      editor.style.textShadow = "none";
+    }
+    saveToHash();
+  });
+
+  speciesSel.addEventListener('change', () => {
+    const col = speciesSel.value;
+    document.documentElement.style.setProperty('--phosphor', col);
+    document.documentElement.style.setProperty('--phosphor-bright', col);
+    // derive dim
+    document.documentElement.style.setProperty('--phosphor-dim', col + "99");
+    saveToHash();
+  });
+
+  // ---------- Word count ----------
+  editor.addEventListener('input', () => {
+    const words = editor.value.trim().split(/\s+/).filter(Boolean).length;
+    document.getElementById('word-count').textContent = words + " W";
+    saveToHash();
+  });
+
+  // ---------- URL Hash persistence ----------
+  function saveToHash() {
+    const data = {
+      t: editor.value,
+      m: moodInput.value,
+      c: channelSel.value,
+      s: speciesSel.value,
+      e: document.getElementById('st-emp').textContent,
+      r: restricted ? 1 : 0
+    };
+    try {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      history.replaceState(null, '', '#' + encoded);
+    } catch (e) {}
+  }
+
+  function loadFromHash() {
+    if (!location.hash || location.hash.length < 10) return;
+    try {
+      const raw = decodeURIComponent(escape(atob(location.hash.slice(1))));
+      const data = JSON.parse(raw);
+      if (data.t) editor.value = data.t;
+      if (data.m) applyMood(data.m);
+      if (data.c) {
+        channelSel.value = data.c;
+        channelSel.dispatchEvent(new Event('change'));
+      }
+      if (data.s) {
+        speciesSel.value = data.s;
+        speciesSel.dispatchEvent(new Event('change'));
+      }
+      if (data.e) document.getElementById('st-emp').textContent = data.e;
+      if (data.r) {
+        restricted = true;
+        restrictedEl.classList.add('show');
+      }
+      const words = editor.value.trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById('word-count').textContent = words + " W";
+    } catch (e) {}
+  }
+
+  // ---------- Simple phosphor video ----------
+  function startVideo() {
+    const canvas = document.getElementById('video-canvas');
+    const ctx = canvas.getContext('2d');
+    let w, h;
+
+    function resize() {
+      w = canvas.width = canvas.offsetWidth;
+      h = canvas.height = canvas.offsetHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    let t = 0;
+    function draw() {
+      t += 0.02;
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(0, 0, w, h);
+
+      // noise
+      for (let i = 0; i < 80; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        const bright = Math.random() > 0.7;
+        ctx.fillStyle = bright ? 'rgba(51,255,102,0.35)' : 'rgba(30,80,40,0.2)';
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+
+      // slow scan
+      const scanY = (t * 12) % (h + 20) - 10;
+      ctx.fillStyle = 'rgba(51,255,102,0.07)';
+      ctx.fillRect(0, scanY, w, 6);
+
+      // occasional pulse
+      if (Math.sin(t * 0.7) > 0.92) {
+        ctx.fillStyle = 'rgba(51,255,102,0.12)';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  // keyboard help
+  editor.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 's') {
+      e.preventDefault();
+      saveToHash();
+      document.getElementById('st-reg').textContent = "0x" + Math.floor(Math.random()*0xfff).toString(16).toUpperCase();
+    }
+  });
+})();
+</script>
+</body>
+</html>
