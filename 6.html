@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEXUS-6 DIAGNOSTIC CONSOLE · HERMES PDK ROCKET</title>
+<meta name="description" content="NEXUS-6 Diagnostic Console &amp; Hermes PDK Rocket — a zero-server retro CRT writing terminal with a Voight-Kampff empathy gate, A Scanner Darkly keycard entrance, Penfield Mood Organ frequencies, and electric typewriter audio." />
+<meta name="theme-color" content="#050505" />
+
+<link rel="icon" type="image/png" href="/svg/favicon-96x96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml" href="/svg/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/svg/apple-touch-icon.png" />
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Share+Tech+Mono&family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -56,7 +62,7 @@
     inset: 0;
     background:
       linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.24) 50%),
-      linear-gradient(90deg, rgba(255,0,0,0.03), rgba(0,0,0,0), rgba(255,0,0,0.03));
+      linear-gradient(90deg, rgba(255,255,255,0.02), rgba(0,0,0,0), rgba(255,255,255,0.02));
     background-size: 100% 3px, 4px 100%;
     pointer-events: none;
     z-index: 9999;
@@ -80,7 +86,9 @@
   .hermes-emblem.large {
     width: min(540px, 92vw);
     height: auto;
+    margin-top: auto;
     margin-bottom: 20px;
+    flex-shrink: 0;
   }
   .hermes-emblem.compact {
     height: 30px;
@@ -96,7 +104,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     z-index: 100;
     padding: 20px;
     overflow-y: auto;
@@ -174,6 +182,7 @@
     border: 1px solid var(--phosphor-dim);
     background: var(--bg-card);
     padding: 0 20px 18px;
+    margin-bottom: auto;
     box-shadow: 0 0 28px rgba(0, 0, 0, 0.85);
     transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
   }
@@ -999,8 +1008,8 @@
             Click to browse or drag in your earned<br>
             keycard issued inside the console.
           </div>
-          <input type="file" id="id-file-input" accept=".id,.json,.txt" style="display:none;">
         </div>
+        <input type="file" id="id-file-input" accept=".id,.json,.txt" style="display:none;">
       </div>
 
       <div class="sd-divider">OR ENTER CLEARANCE CODE</div>
@@ -1329,13 +1338,15 @@
   let empathyScore = 0;
   let restricted = false;
   let transitioning = false;
-  let videoStarted = false;
   let consoleInitialized = false;
   let currentMood = 210;
   let currentHandle = "";
   let fontSizePx = 22;
   let pageMode = false;
   let currentAlign = 'left';
+  let lastValidText = "";
+  let beamKnob = null;
+  let recoilKnob = null;
 
   /* =====================================================================
      TYPEWRITER AUDIO (ELECTRIC PACK + SYNTH FALLBACK)
@@ -1363,10 +1374,14 @@
   function ensureAudio() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
-    if (!audioCtx) audioCtx = new AudioContextClass();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    if (!buffersLoading) loadElectricBuffers();
-    return audioCtx;
+    try {
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (!buffersLoading) loadElectricBuffers();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
   }
 
   async function fetchAudioBuffer(file) {
@@ -1413,35 +1428,41 @@
   }
 
   function recoilScale() {
-    return typeof recoilKnob !== 'undefined' ? 0.55 + (recoilKnob.get() / 2) * 0.6 : 0.85;
+    return recoilKnob ? 0.55 + (recoilKnob.get() / 2) * 0.6 : 0.85;
   }
 
   function playBuffer(name, volume = 0.65, rateJitter = 0.04) {
     const buf = audioBuffers[name];
     if (!buf || !audioCtx) return false;
-    const src = audioCtx.createBufferSource();
-    const gain = audioCtx.createGain();
-    src.buffer = buf;
-    src.playbackRate.value = 1 + (Math.random() * 2 - 1) * rateJitter;
-    gain.gain.value = Math.min(1, volume * recoilScale());
-    src.connect(gain);
-    gain.connect(audioCtx.destination);
-    src.start(0);
-    return true;
+    try {
+      const src = audioCtx.createBufferSource();
+      const gain = audioCtx.createGain();
+      src.buffer = buf;
+      src.playbackRate.value = 1 + (Math.random() * 2 - 1) * rateJitter;
+      gain.gain.value = Math.min(1, volume * recoilScale());
+      src.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(0);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function playSynthFallback(freqOverride, dur = 0.035) {
     if (!audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freqOverride || (340 + Math.random() * 90), audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.08 * recoilScale(), audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + dur);
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freqOverride || (340 + Math.random() * 90), audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08 * recoilScale(), audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
   }
 
   function playVerifyChime(ok) {
@@ -1471,7 +1492,7 @@
 
   function playTextareaTypewriterSound(e, targetEl) {
     if (!soundEnabled || suppressNextInputSound || !ensureAudio()) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!e.key || e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'Backspace' || e.key === 'Delete') {
       const now = performance.now();
@@ -1711,6 +1732,7 @@
   let scrambleActive = false;
   let scrambleRaf = null;
   let scrambleScanMode = "idle"; // "idle" | "scanning" | "ok" | "err"
+  let sdFit = null;
 
   function setBootTab(mode) {
     const isSd = mode === 'sd';
@@ -1756,6 +1778,8 @@
       canvas.height = h;
     }
     fit();
+    sdFit = fit;
+    window.addEventListener('resize', sdFit);
 
     function drawFrame() {
       if (!scrambleActive) return;
@@ -1839,6 +1863,7 @@
   function stopScrambleCanvas() {
     scrambleActive = false;
     if (scrambleRaf) { cancelAnimationFrame(scrambleRaf); scrambleRaf = null; }
+    if (sdFit) { window.removeEventListener('resize', sdFit); sdFit = null; }
   }
 
   /* =====================================================================
@@ -1909,6 +1934,7 @@
   idDrop.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); idFileInput.click(); }
   });
+  idFileInput.addEventListener('click', e => e.stopPropagation());
   idFileInput.addEventListener('change', () => {
     const f = idFileInput.files && idFileInput.files[0];
     if (f) verifyKeycardFile(f);
@@ -1921,10 +1947,13 @@
   idDrop.addEventListener('dragleave', () => idDrop.classList.remove('dragover'));
   idDrop.addEventListener('drop', e => {
     e.preventDefault();
+    e.stopPropagation();
     idDrop.classList.remove('dragover');
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) verifyKeycardFile(f);
   });
+  boot.addEventListener('dragover', e => e.preventDefault());
+  boot.addEventListener('drop', e => e.preventDefault());
 
   async function verifyClearanceCode() {
     const raw = sdCode.value.trim();
@@ -2117,18 +2146,18 @@
   function applyRestrictedUI(isRestricted, showOverlay) {
     restricted = isRestricted;
     document.getElementById('st-main').textContent = isRestricted ? "SPECIAL / RESTRICTED" : "N6 CLEARED";
+    editor.readOnly = false;
+    editor.removeAttribute('maxlength');
     if (isRestricted) {
-      editor.maxLength = RESTRICTED_LIMIT;
-      if (editor.value.length > RESTRICTED_LIMIT) {
-        editor.value = editor.value.slice(0, RESTRICTED_LIMIT);
-      }
-      editor.placeholder = "BUFFER LIMITED (280 CHARS) · RESTRICTED MODE";
+      editor.placeholder = editor.value.length > RESTRICTED_LIMIT
+        ? "BUFFER EXCEEDS 280 CHARS · DELETE TO TRIM (RESTRICTED MODE)"
+        : "BUFFER LIMITED (280 CHARS) · RESTRICTED MODE";
       if (showOverlay) restrictedEl.classList.add('show');
     } else {
-      editor.removeAttribute('maxlength');
       editor.placeholder = "READY FOR INPUT.";
       restrictedEl.classList.remove('show');
     }
+    lastValidText = editor.value;
     updateCounts();
   }
 
@@ -2139,6 +2168,7 @@
   });
 
   function reopenGate() {
+    stopVideo();
     restrictedEl.classList.remove('show');
     cardModal.classList.remove('show');
     consoleEl.classList.remove('active');
@@ -2203,11 +2233,11 @@
     return { get: () => value, set: (v, s) => setVisual(v, s) };
   }
 
-  const beamKnob = makeKnob(document.getElementById('knob-beam'), 0.45, 1.55, 1.0, v => {
+  beamKnob = makeKnob(document.getElementById('knob-beam'), 0.45, 1.55, 1.0, v => {
     document.getElementById('val-beam').textContent = v.toFixed(2) + '×';
     editor.style.filter = 'brightness(' + v.toFixed(2) + ')';
   });
-  const recoilKnob = makeKnob(document.getElementById('knob-recoil'), 0, 2.0, 0.8, v => {
+  recoilKnob = makeKnob(document.getElementById('knob-recoil'), 0, 2.0, 0.8, v => {
     document.getElementById('val-recoil').textContent = v.toFixed(1);
     editor.style.letterSpacing = (v * 0.4).toFixed(2) + 'px';
   });
@@ -2316,16 +2346,36 @@
     const words = text.trim().split(/\s+/).filter(Boolean).length;
     document.getElementById('word-count').textContent = words + ' W';
     footerBuf.textContent = restricted
-      ? "BUFFER: " + text.length + " / " + RESTRICTED_LIMIT
+      ? "BUFFER: " + text.length + " / " + RESTRICTED_LIMIT + (text.length > RESTRICTED_LIMIT ? " (OVER LIMIT)" : "")
       : "BUFFER: " + text.length + " CH";
     updateCursorPos();
   }
+
   function updateCursorPos() {
     const rc = getRowCol(editor);
     footerPos.textContent = "LN " + (rc.row + 1) + " · COL " + (rc.col + 1);
   }
 
-  editor.addEventListener('input', () => { updateCounts(); saveToHash(); });
+  editor.addEventListener('input', () => {
+    if (restricted && editor.value.length > RESTRICTED_LIMIT) {
+      if (lastValidText.length <= RESTRICTED_LIMIT) {
+        const over = editor.value.length - RESTRICTED_LIMIT;
+        const pos = Math.max(0, (editor.selectionStart || 0) - over);
+        editor.value = editor.value.slice(0, RESTRICTED_LIMIT);
+        try { editor.setSelectionRange(pos, pos); } catch (_) {}
+        flashStatus("RESTRICTED · CAPPED AT 280 CHARS");
+      } else if (editor.value.length >= lastValidText.length) {
+        const added = editor.value.length - lastValidText.length;
+        const pos = Math.max(0, (editor.selectionStart || 0) - added);
+        editor.value = lastValidText;
+        try { editor.setSelectionRange(pos, pos); } catch (_) {}
+        flashStatus("RESTRICTED · 280 CHAR LIMIT (DELETE TO TRIM)");
+      }
+    }
+    lastValidText = editor.value;
+    updateCounts();
+    saveToHash();
+  });
   editor.addEventListener('click', updateCursorPos);
   editor.addEventListener('keyup', updateCursorPos);
   editor.addEventListener('paste', () => {
@@ -2334,7 +2384,7 @@
   });
 
   editor.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 's') {
       e.preventDefault();
       saveToHash();
       document.getElementById('st-reg').textContent = '0x' + Math.floor(Math.random() * 0xfff).toString(16).toUpperCase().padStart(3, '0');
@@ -2359,6 +2409,7 @@
       }
       suppressNextInputSound = true;
       editor.value = content;
+      lastValidText = content;
       setTimeout(() => { suppressNextInputSound = false; }, 80);
       updateCounts();
       saveToHash();
@@ -2467,9 +2518,22 @@
   /* =====================================================================
      MOOD- & CHANNEL-REACTIVE CRT VIEWPORT
      ===================================================================== */
+  let videoRaf = null;
+  let videoResizeFn = null;
+
+  function stopVideo() {
+    if (videoRaf !== null) {
+      cancelAnimationFrame(videoRaf);
+      videoRaf = null;
+    }
+    if (videoResizeFn) {
+      window.removeEventListener('resize', videoResizeFn);
+      videoResizeFn = null;
+    }
+  }
+
   function startVideo() {
-    if (videoStarted) return;
-    videoStarted = true;
+    if (videoRaf !== null) return;
     const canvas = document.getElementById('video-canvas');
     const ctx = canvas.getContext('2d');
     let w = 0, h = 0, t = 0;
@@ -2482,7 +2546,8 @@
       canvas.height = h;
     }
     resize();
-    window.addEventListener('resize', resize);
+    videoResizeFn = resize;
+    window.addEventListener('resize', videoResizeFn);
 
     function draw() {
       t += 0.025;
@@ -2570,12 +2635,12 @@
       ctx.fillRect(0, scanY, w, 7);
       ctx.globalAlpha = 1;
 
-      requestAnimationFrame(draw);
+      videoRaf = requestAnimationFrame(draw);
     }
     draw();
   }
 
-  setTimeout(startDiagnostic, 260);
+  startDiagnostic();
 })();
 </script>
 </body>
