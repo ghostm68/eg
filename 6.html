@@ -4,11 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NEXUS-6 DIAGNOSTIC CONSOLE · HERMES PDK ROCKET</title>
-  <meta name="description" content="NEXUS-6 Diagnostic Console & Hermes PDK Rocket — a zero-server retro CRT writing terminal with a Voight-Kampff empathy gate, A Scanner Darkly keycard entrance, Penfield Mood Organ frequencies, and electric typewriter audio." />
+  <meta name="description" content="NEXUS-6 Diagnostic Console &amp; Hermes PDK Rocket — a zero-server retro CRT writing terminal with a Voight-Kampff empathy gate, A Scanner Darkly keycard entrance, Penfield Mood Organ frequencies, and electric typewriter audio."
 <meta name="theme-color" content="#050505" />
-<link rel="icon" type="image/png" href="/svg/favicon-96x96.png" sizes="96x96" />
-<link rel="icon" type="image/svg+xml" href="/svg/favicon.svg" />
-<link rel="shortcut icon" href="/svg/favicon.ico" />
+    <link rel="shortcut icon" href="/svg/favicon.ico" />
 <link rel="apple-touch-icon" sizes="180x180" href="/svg/apple-touch-icon.png" />
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Share+Tech+Mono&family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -62,7 +60,7 @@
     inset: 0;
     background:
       linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.24) 50%),
-      linear-gradient(90deg, rgba(255,0,0,0.03), rgba(0,0,0,0), rgba(255,0,0,0.03));
+      linear-gradient(90deg, rgba(255,255,255,0.02), rgba(0,0,0,0), rgba(255,255,255,0.02));
     background-size: 100% 3px, 4px 100%;
     pointer-events: none;
     z-index: 9999;
@@ -1711,12 +1709,13 @@
     } catch (e) { return null; }
   }
 
-  /* =====================================================================
+/* =====================================================================
      ENTRANCE GATE TABS + GHOST-WHITE SCRAMBLE-SUIT CANVAS
      ===================================================================== */
   let scrambleActive = false;
   let scrambleRaf = null;
   let scrambleScanMode = "idle"; // "idle" | "scanning" | "ok" | "err"
+  let sdFit = null;
 
   function setBootTab(mode) {
     const isSd = mode === 'sd';
@@ -1762,6 +1761,8 @@
       canvas.height = h;
     }
     fit();
+    sdFit = fit;
+    window.addEventListener('resize', sdFit);
 
     function drawFrame() {
       if (!scrambleActive) return;
@@ -1845,8 +1846,8 @@
   function stopScrambleCanvas() {
     scrambleActive = false;
     if (scrambleRaf) { cancelAnimationFrame(scrambleRaf); scrambleRaf = null; }
+    if (sdFit) { window.removeEventListener('resize', sdFit); sdFit = null; }
   }
-
   /* =====================================================================
      SCANNER DARKLY VERIFICATION (KEYCARD .PDK.ID + SHA-256 CODE)
      ===================================================================== */
@@ -1931,7 +1932,9 @@
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) verifyKeycardFile(f);
   });
-
+boot.addEventListener('dragover', e => e.preventDefault());
+  boot.addEventListener('drop', e => e.preventDefault());
+  
   async function verifyClearanceCode() {
     const raw = sdCode.value.trim();
     if (!raw) { sdCode.focus(); return; }
@@ -2120,17 +2123,22 @@
   /* =====================================================================
      RESTRICTED MODE & CONTROLS
      ===================================================================== */
-  function applyRestrictedUI(isRestricted, showOverlay) {
+ function applyRestrictedUI(isRestricted, showOverlay) {
     restricted = isRestricted;
     document.getElementById('st-main').textContent = isRestricted ? "SPECIAL / RESTRICTED" : "N6 CLEARED";
     if (isRestricted) {
-      editor.maxLength = RESTRICTED_LIMIT;
       if (editor.value.length > RESTRICTED_LIMIT) {
-        editor.value = editor.value.slice(0, RESTRICTED_LIMIT);
+        editor.readOnly = true;
+        editor.removeAttribute('maxlength');
+        editor.placeholder = "BUFFER EXCEEDS 280 CHARS · READ-ONLY IN RESTRICTED MODE";
+      } else {
+        editor.readOnly = false;
+        editor.maxLength = RESTRICTED_LIMIT;
+        editor.placeholder = "BUFFER LIMITED (280 CHARS) · RESTRICTED MODE";
       }
-      editor.placeholder = "BUFFER LIMITED (280 CHARS) · RESTRICTED MODE";
       if (showOverlay) restrictedEl.classList.add('show');
     } else {
+      editor.readOnly = false;
       editor.removeAttribute('maxlength');
       editor.placeholder = "READY FOR INPUT.";
       restrictedEl.classList.remove('show');
@@ -2321,11 +2329,11 @@
     const text = editor.value;
     const words = text.trim().split(/\s+/).filter(Boolean).length;
     document.getElementById('word-count').textContent = words + ' W';
-    footerBuf.textContent = restricted
-      ? "BUFFER: " + text.length + " / " + RESTRICTED_LIMIT
+  footerBuf.textContent = restricted
+      ? (editor.readOnly
+          ? "BUFFER: " + text.length + " CH (READ-ONLY)"
+          : "BUFFER: " + text.length + " / " + RESTRICTED_LIMIT)
       : "BUFFER: " + text.length + " CH";
-    updateCursorPos();
-  }
   function updateCursorPos() {
     const rc = getRowCol(editor);
     footerPos.textContent = "LN " + (rc.row + 1) + " · COL " + (rc.col + 1);
