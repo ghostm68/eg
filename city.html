@@ -335,6 +335,42 @@
         max-width: 360px;
       }
     }
+    /* === CITY FULL-BOOK FEED SELECTOR === */
+    .city-feed-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .city-feed-bar .feed-tag { opacity: 0.6; }
+    .city-feed-bar select {
+      background: rgba(15, 15, 18, 0.85);
+      color: #f3f0e8;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-left: 2px solid var(--accent, #d91e36);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      padding: 0.26rem 0.5rem;
+      max-width: 280px;
+      cursor: pointer;
+    }
+    html:not(.night) .city-feed-bar select {
+      background: rgba(255, 255, 255, 0.9);
+      color: #111;
+      border-color: rgba(0, 0, 0, 0.22);
+      border-left-color: var(--accent, #d91e36);
+    }
+    .city-feed-status {
+      font-size: 0.66rem;
+      opacity: 0.65;
+      color: var(--accent, #d91e36);
+    }
   </style>
 </head>
 <body>
@@ -438,7 +474,13 @@
 
   <!-- MAIN SPRITZ READER (CHAPTER ONE, READ-ONLY TEXTAREA) -->
   <div class="spritz-container" id="main-spritz-card">
-    <div class="spritz-section-label">main feed // <span>chapter one</span></div>
+  <div class="city-feed-bar">
+      <span class="feed-tag">main feed //</span>
+      <select id="city_feed_select" aria-label="Choose book section">
+        <option value="__teaser__">Chapter One (embedded teaser)</option>
+      </select>
+      <span class="city-feed-status" id="city_feed_status">loading full book…</span>
+    </div>
 
     <div class="spritz" id="spritz">
       <div class="spritz-word" id="spritz_word"></div>
@@ -917,10 +959,114 @@ Jack touched page one. “And claiming Wuhan was exterminated?”
       setActiveReader(miniSpritz, false);
     });
 
+    /* ========== CITY FULL-BOOK LOADER (FROM ghostm68/99/main/RW/) ========== */
+    (function () {
+      var RW_BASE = 'https://raw.githubusercontent.com/ghostm68/99/main/RW/';
+      var RAW_FILE = 'red-white.txt';
+      var CITY_EXTRAS = [
+        { id: '__essay_1945__', file: 'ADDENDUM_1945_hypothesis.md', label: 'Essay · The 1945 Hypothesis' },
+        { id: '__essay_ai__',   file: 'ai-reflection-creative-vs-technical.md', label: 'Essay · Literature vs. Code' },
+        { id: '__seraphina__',  file: 'note-seraphina-interference.md', label: 'Note · Seraphina & 116' },
+        { id: '__chronology__', file: 'red-white-chronology.md', label: 'Appendix · Chronology' }
+      ];
+
+      var $select = $('#city_feed_select');
+      var $status = $('#city_feed_status');
+      var feedMap = { '__teaser__': $('#spritz_words').val() };
+      var loadedCache = {};
+      var userInteracted = false;
+
+      $('#main-spritz-card').one('click mousedown', function () {
+        userInteracted = true;
+      });
+
+      function parseRawChapters(raw) {
+        var text = raw.replace(/\r\n/g, '\n').trim();
+        var re = /(?=^chapter\s*(?:one(?:\s+second\s+draft\s+-apolitical-)?|two(?:\s+and\s+a\s+half)?|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty(?:\s*ish|\s*one|\s*two|\s*three(?:\s*v[23])?|\s*four|\s*five|\s*six|\s*seven|\s*eight|\s*nine)?|thirty(?:\s*one|\s*two|\s*three|\s*six)?|forty|fifty|\d+(?:\.\d+)?(?:\s+v[23])?)\s*$)/gim;
+        var parts = text.split(re).map(function (p) { return p.trim(); }).filter(Boolean);
+        var out = [];
+        parts.forEach(function (part) {
+          var first = (part.split('\n').find(function (l) { return l.trim(); }) || '').trim();
+          if (!/^chapter/i.test(first)) return;
+          out.push({ title: first.replace(/\s+/g, ' '), text: part });
+        });
+        return out;
+      }
+
+      function stripLightMd(md) {
+        return md.replace(/^#+\s*/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').trim();
+      }
+
+      $select.on('change', function () {
+        var val = $(this).val();
+        if (feedMap[val] !== undefined) {
+          mainSpritz.reload(feedMap[val]);
+          setActiveReader(mainSpritz, false);
+          $status.text(val === '__full__' ? 'full book ready' : 'loaded');
+          return;
+        }
+        var extra = CITY_EXTRAS.find(function (x) { return x.id === val; });
+        if (!extra) return;
+        $status.text('loading…');
+        if (loadedCache[val]) {
+          mainSpritz.reload(loadedCache[val]);
+          setActiveReader(mainSpritz, false);
+          $status.text('loaded');
+          return;
+        }
+        fetch(RW_BASE + extra.file)
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+          .then(function (t) {
+            var clean = stripLightMd(t);
+            loadedCache[val] = clean;
+            mainSpritz.reload(clean);
+            setActiveReader(mainSpritz, false);
+            $status.text('loaded');
+          })
+          .catch(function () { $status.text('file unavailable'); });
+      });
+
+      fetch(RW_BASE + RAW_FILE)
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (raw) {
+          var wc = raw.trim().split(/\s+/).filter(Boolean).length;
+          var chapters = parseRawChapters(raw);
+          feedMap['__full__'] = raw.trim();
+
+          $select.empty();
+          $select.append($('<option>').val('__full__').text('FULL BOOK · red-white.txt (' + wc.toLocaleString() + 'w)'));
+
+          var $chGroup = $('<optgroup label="Chapters (red-white.txt)">');
+          chapters.forEach(function (ch, idx) {
+            var key = '__ch_' + idx + '__';
+            feedMap[key] = ch.text;
+            $chGroup.append($('<option>').val(key).text((idx + 1) + '. ' + ch.title));
+          });
+          $select.append($chGroup);
+
+          var $exGroup = $('<optgroup label="AI Essays & Notes">');
+          CITY_EXTRAS.forEach(function (ex) {
+            $exGroup.append($('<option>').val(ex.id).text(ex.label));
+          });
+          $select.append($exGroup);
+
+          $select.append($('<option>').val('__teaser__').text('Chapter One (embedded teaser)'));
+
+          $select.val('__full__');
+          if (!userInteracted) {
+            mainSpritz.reload(raw.trim());
+          }
+          $status.text('live · ' + chapters.length + ' ch · ' + wc.toLocaleString() + 'w');
+        })
+        .catch(function () {
+          $status.text('offline — teaser loaded');
+        });
+    })();
+
     /* Keyboard controls follow active reader */
     $(document).on('keyup', function (e) {
       var tag = e.target.tagName;
-      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'BUTTON') return;
+     if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'BUTTON' || tag === 'SELECT') return;
       if (!activeReader) return;
 
       if (e.keyCode === 32) { // space
