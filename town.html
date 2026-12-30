@@ -387,6 +387,88 @@
       #readerMain, #content { display: block !important; }
       .prose, .prose strong, .prose h1, .prose h2, .prose h3 { color: #000 !important; column-count: 1 !important; max-width: none !important; }
     }
+    /* === DUAL-VOICE READER (RAW UPRIGHT/BOLD vs AI ITALIC) === */
+    .voice-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .voice-btn.active {
+      background: var(--red) !important;
+      border-color: var(--red) !important;
+      color: #fff !important;
+      font-weight: bold;
+    }
+
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+    .dual-grid.single-voice,
+    .prose.single-col .dual-grid {
+      grid-template-columns: 1fr;
+    }
+    @media (max-width: 900px) {
+      .dual-grid { grid-template-columns: 1fr; gap: 22px; }
+    }
+
+    .voice-pane {
+      min-width: 0;
+      padding: 16px 20px 18px;
+      background: #101010;
+      border: 1px solid #242424;
+    }
+    .voice-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      margin-bottom: 14px;
+      border: 1px solid currentColor;
+    }
+
+    /* RAW HUMAN VOICE: upright, crisp, heavier weight */
+    .voice-raw {
+      border-left: 3px solid var(--paper);
+      color: #f3f0e8;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-style: normal;
+      line-height: 1.78;
+    }
+    .voice-raw .voice-badge { color: var(--paper); background: rgba(237,234,226,0.08); }
+    .voice-raw p { font-weight: 600; font-style: normal; color: #f3f0e8; }
+
+    /* AI VOICE: italic, shifted crimson-warm tone */
+    .voice-ai {
+      border-left: 3px solid var(--red);
+      color: #d2bdbd;
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      line-height: 1.82;
+    }
+    .voice-ai .voice-badge { color: var(--red-soft); background: var(--red-dim); }
+    .voice-ai p, .voice-ai li { font-style: italic; color: #cab6b6; }
+    .voice-ai strong { font-style: normal; color: #f0d8d8; font-weight: 600; }
+    .voice-ai em { color: #e8b0b0; }
+
+    .voice-empty {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #666;
+      padding: 14px 0;
+    }
+
+    /* Disable multi-column prose flow when inside dual-voice grid */
+    .prose.dual-active { column-count: 1 !important; max-width: none !important; }
   </style>
 </head>
 <body>
@@ -571,13 +653,19 @@
     <!-- ENTRY INFO -->
     <div id="entryInfo" class="entry-header"></div>
 
-    <!-- RESEARCH TOGGLE BAR -->
+   <!-- RESEARCH & VOICE TOGGLE BAR -->
     <div class="research-bar">
-      <span id="researchLabel" style="font-size:11.5px; color:#888; letter-spacing:0.08em; text-transform:uppercase;">
-        research view · full text hidden
-      </span>
+      <div class="voice-bar" role="group" aria-label="Voice mode">
+        <span style="font-size:10.5px; color:#777; letter-spacing:0.1em; text-transform:uppercase; margin-right:4px;">voice:</span>
+        <button id="voiceBothBtn" class="dark-btn voice-btn active" type="button" data-voice="both">Both (Raw + AI)</button>
+        <button id="voiceRawBtn" class="dark-btn voice-btn" type="button" data-voice="raw">Raw Only</button>
+        <button id="voiceAiBtn" class="dark-btn voice-btn" type="button" data-voice="ai">AI Only</button>
+      </div>
       <div class="flex-wrap">
-        <button id="colToggle" class="dark-btn" type="button" title="Switch 1-column / 2-column reading">1-Col</button>
+        <span id="researchLabel" style="font-size:11px; color:#888; letter-spacing:0.08em; text-transform:uppercase; margin-right:4px;">
+          research view · hidden
+        </span>
+        <button id="colToggle" class="dark-btn" type="button" title="Switch stacked / side-by-side">Stacked</button>
         <button id="textToggle" class="dark-btn" type="button" style="border-color:var(--red); color:#fff;">Show text</button>
       </div>
     </div>
@@ -706,44 +794,72 @@
 
 <script>
   // --- CONTENT SOURCE SETUP ---
+// --- CONTENT SOURCE SETUP (GITHUB OPEN REPO + CITY FRONTMATTER) ---
   const CITY_URL = location.hostname.includes('wordstar.nexus')
     ? '/city'
     : 'https://wordstar.nexus/city';
-  const LOCAL_PATH = './';
-  const CONTENT_FILES = [
-    '11-chapter-expanded.md',
-    'ADDENDUM_1945_hypothesis.md',
-    '43-51_batch_chapters.md'
-  ];
+  const RW_BASE = 'https://raw.githubusercontent.com/ghostm68/99/main/RW/';
+  const RAW_FILE = 'red-white.txt';
 
-  // Double-dance taxonomy: matches section titles, header/subtitle zone, OR explicit [bracket] markers
-  const TAG_RULES = {
-    frontmatter: {
-      title: /\b(?:preface|prelude|prologue|foreword|frontmatter)\b/i,
-      bracket: /\[(?:frontmatter|preface|prelude|prologue)\]/i
-    },
-    chapters: {
-      title: /\bchapter/i,
-      bracket: /\[chapters?\]/i
-    },
-    annotations: {
-      title: /\b(?:ai\s*edit|edit|annotation|explanation|commentary|mirror|notes?)\b/i,
-      bracket: /\[(?:annotations?|ai[- ]?edit|edit|explanation|commentary|mirror)\]/i
-    },
-    asides: {
-      title: /\b(?:aside|interlude|digression)\b/i,
-      bracket: /\[(?:asides?|interludes?|digression)\]/i
-    },
-    essays: {
-      title: /\b(?:essay|theory|reaction|hypothesis|addendum|afterword|postscript|phenomenological|report|reflection)\b/i,
-      bracket: /\[(?:essays?|theory|reaction|hypothesis|addendum|afterword|reflection)\]/i,
-      header: /\b(?:by ai assistant|a reflection on|phenomenological report)\b/i
-    },
-    chronology: {
-      title: /\b(?:chronology|timeline|ledger)\b/i,
-      bracket: /\[(?:chronology|timeline)\]/i
-    }
-  };
+  // Exact mapping of AI .md files onto the uncut red-white.txt sequence
+  // pairKey links an AI file directly beside its raw chapter in red-white.txt.
+  // afterKey inserts standalone AI notes/essays/batches cleanly right after that chapter.
+  const AI_LAYER_MANIFEST = [
+    { file: 'chapter-01-expanded.md',                pairKey: '1',     tag: 'annotations', label: 'Ch. 1 · AI Expanded' },
+    { file: 'interlude-january-24-2020.md',          afterKey: '1',    tag: 'asides',      label: 'Interlude · Jan 24, 2020' },
+    { file: 'chapter-02-expanded.md',                pairKey: '2',     tag: 'annotations', label: 'Ch. 2 · AI Expanded' },
+    { file: '03-chapter-expanded.md',                pairKey: '3',     tag: 'annotations', label: 'Ch. 3 · AI Expanded (cut)' },
+    { file: '03-chapter-annotations.md',             afterKey: '3',    tag: 'asides',      label: 'Annotations · Ch. 3' },
+    { file: '04-chapter-expanded.md',                pairKey: '4',     tag: 'annotations', label: 'Ch. 4 · AI Expanded (cut)' },
+    { file: '05-chapter-expanded.md',                pairKey: '5',     tag: 'annotations', label: 'Ch. 5 · AI Expanded (cut)' },
+    { file: '06-chapter-expanded.md',                pairKey: '6',     tag: 'annotations', label: 'Ch. 6 · AI Expanded' },
+    { file: '07-chapter-expanded.md',                pairKey: '7',     tag: 'annotations', label: 'Ch. 7 · AI Expanded' },
+    { file: 'chapter-08-expanded.md',                pairKey: '8',     tag: 'annotations', label: 'Ch. 8 · AI Expanded' },
+    { file: 'chapter-09-expanded.md',                pairKey: '9',     tag: 'annotations', label: 'Ch. 9 · AI Expanded' },
+    { file: 'chapter-10-expanded.md',                pairKey: '10',    tag: 'annotations', label: 'Ch. 10 · AI Expanded' },
+    { file: '11-chapter-expanded.md',                pairKey: '11',    tag: 'annotations', label: 'Ch. 11 · AI Expanded' },
+    { file: 'note-seraphina-interference.md',        afterKey: '11',   tag: 'asides',      label: 'AI Note · Seraphina & 116' },
+    { file: '12-chapter-expanded.md',                pairKey: '12',    tag: 'annotations', label: 'Ch. 12 · AI Expanded' },
+    { file: '13-chapter-expanded.md',                pairKey: '13',    tag: 'annotations', label: 'Ch. 13 · AI Expanded' },
+    { file: '14-chapter-expanded.md',                pairKey: '14',    tag: 'annotations', label: 'Ch. 14 · AI Epilogue' },
+    { file: '15-chapter-expanded.md',                pairKey: '15',    tag: 'annotations', label: 'Ch. 15 · AI Commentary' },
+    { file: '16-chapter-expanded.md',                pairKey: '16',    tag: 'annotations', label: 'Ch. 16 · Vulcan & Slavery' },
+    { file: 'definitions-and-digital-paradox.md',    afterKey: '16',   tag: 'asides',      label: 'Note · Digital Paradox' },
+    { file: 'note-on-precision-and-chaos.md',        afterKey: '16',   tag: 'asides',      label: 'Note · Precision & Chaos' },
+    { file: 'chapter_17.md',                         pairKey: '17',    tag: 'annotations', label: 'Ch. 17 · Inline AI Gloss' },
+    { file: 'chapter_18.md',                         pairKey: '18',    tag: 'annotations', label: 'Ch. 18 · Inline AI Gloss' },
+    { file: 'chapter_19.md',                         pairKey: '19',    tag: 'annotations', label: 'Ch. 19 · Inline AI Gloss' },
+    { file: 'chapter_20.md',                         pairKey: '20',    tag: 'annotations', label: 'Ch. 20 · Inline AI Gloss' },
+    { file: 'chapter_21.md',                         pairKey: '21',    tag: 'annotations', label: 'Ch. 21 · Nocturnal Emissions' },
+    { file: 'chapter_22.md',                         pairKey: '22',    tag: 'annotations', label: 'Ch. 22 · Inline AI Gloss' },
+    { file: 'chapter_23.md',                         pairKey: '23',    tag: 'annotations', label: 'Ch. 23 · AI Gloss (cut)' },
+    { file: 'chapter_23_v2.md',                      pairKey: '23v2',  tag: 'annotations', label: 'Ch. 23 v2 · Dictation (cut)' },
+    { file: 'chapter_23_v3.md',                      pairKey: '23v3',  tag: 'annotations', label: 'Ch. 23 v3 · Widow Zhen' },
+    { file: 'chapter_24.md',                         pairKey: '24',    tag: 'annotations', label: 'Ch. 24 · AI Artifact (misaligned DAW/Ch.36)' },
+    { file: 'chapter_25.md',                         pairKey: '25',    tag: 'annotations', label: 'Ch. 25 · Inline AI Gloss' },
+    { file: 'chapter_26.md',                         pairKey: '26',    tag: 'annotations', label: 'Ch. 26 · Dracula Preface (cut)' },
+    { file: 'chapter_27.md',                         pairKey: '27',    tag: 'annotations', label: 'Ch. 27 · Annotated' },
+    { file: '28x_chapter_twentyeight.md',            pairKey: '28',    tag: 'annotations', label: 'Ch. 28 · Editorial Notes' },
+    { file: '29_chapter_twentynine.md',              pairKey: '29',    tag: 'annotations', label: 'Ch. 29 · Editorial Notes' },
+    { file: '30_chapter_thirty.md',                  pairKey: '30',    tag: 'annotations', label: 'Ch. 30 · Editorial Notes' },
+    { file: '31_chapter_thirtyone_pt1.md',           pairKey: '31',    tag: 'annotations', label: 'Ch. 31 Pt. 1 · AI Edit' },
+    { file: '31_chapter_thirtyone_pt2.md',           pairKey: '31',    tag: 'annotations', label: 'Ch. 31 Pt. 2 · Editorial Notes' },
+    { file: '32_33_36_missing_chapters.md',          pairKey: '32',    tag: 'annotations', label: 'Ch. 32, 33, 36 · AI Summary' },
+    { file: '37_chapter_thirtyseven.md',             pairKey: '37',    tag: 'annotations', label: 'Ch. 37 · Editorial Notes' },
+    { file: '38_chapter_thirtyeight.md',             pairKey: '38',    tag: 'annotations', label: 'Ch. 38 · Editorial Notes' },
+    { file: '39_chapter_thirtynine.md',              pairKey: '39',    tag: 'annotations', label: 'Ch. 39 · AI Split + Notes' },
+    { file: '39.2_chapter_thirtynine_pt2.md',        pairKey: '39.2',  tag: 'annotations', label: 'Ch. 39.2 · Editorial Notes' },
+    { file: '39.3_chapter_thirtynine_pt3.md',        pairKey: '39.3',  tag: 'annotations', label: 'Ch. 39.3 · Editorial Notes' },
+    { file: 'kz_chapter_ai.md',                      pairKey: '40',    tag: 'annotations', label: 'Ch. 40 (kz) · Editorial Notes' },
+    { file: '41_chapter_fortyone.md',                pairKey: '41',    tag: 'annotations', label: 'Ch. 41 · Editorial Notes' },
+    { file: '42_and_42.5_chapters_fortytwo.md',      pairKey: '42',    tag: 'annotations', label: 'Ch. 42 & 42.5 · Editorial Notes' },
+    { file: '43-51_batch_chapters.md',               afterKey: '51',   tag: 'annotations', label: 'AI Batch · Ch. 43–51 Condensed' },
+    // Late AI self-expression hinge right before the finale (Ch. 52–56)
+    { file: 'ADDENDUM_1945_hypothesis.md',           afterKey: '51',   tag: 'essays',      label: 'Essay · The 1945 Hypothesis' },
+    { file: 'ai-reflection-creative-vs-technical.md',afterKey: '51',   tag: 'essays',      label: 'Essay · Literature vs. Code' },
+    { file: '52-56_final_chapters.md',               afterKey: '56',   tag: 'annotations', label: 'AI Batch · Ch. 52–56 Condensed' },
+    { file: 'red-white-chronology.md',               afterKey: '56',   tag: 'chronology',  label: 'Chronology · Reference Timeline' }
+  ];
 
   const TAG_LABELS = {
     frontmatter: 'FRONTMATTER',
@@ -754,24 +870,23 @@
     chronology: 'CHRONOLOGY'
   };
 
-  // Stopwords for Entity / Character Scan (sentence-starters & common non-entities)
   const ENTITY_STOPWORDS = new Set([
-    'The', 'And', 'But', 'For', 'Not', 'You', 'She', 'He', 'They', 'We', 'Her', 'His', 'Its', 'Our',
-    'This', 'That', 'These', 'Those', 'Here', 'There', 'Where', 'When', 'What', 'Why', 'How', 'Who',
-    'After', 'Before', 'Later', 'Yet', 'Still', 'Some', 'Many', 'Every', 'Other', 'Others', 'Another',
-    'Simultaneously', 'Objects', 'Maybe', 'Hardly', 'Give', 'Toss', 'Read', 'Cut', 'Late', 'Tall',
-    'Chapter', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
-    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
-    'Initial', 'Reality', 'End', 'Part', 'Section', 'Note', 'Notes', 'Straight', 'Prelude', 'Preface',
-    'Introduction', 'Conclusion', 'Epilogue', 'Characteristics', 'Implications', 'Technical', 'Literary',
-    'Processing', 'Expanding', 'Current', 'Near', 'Far', 'Classical', 'Quantum'
+    'The','And','But','For','Not','You','She','He','They','We','Her','His','Its','Our',
+    'This','That','These','Those','Here','There','Where','When','What','Why','How','Who',
+    'After','Before','Later','Yet','Still','Some','Many','Every','Other','Others','Another',
+    'Chapter','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten',
+    'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday',
+    'January','February','March','April','May','June','July','August','September','October','November','December',
+    'Initial','Reality','End','Part','Section','Note','Notes','Straight','Prelude','Preface',
+    'Introduction','Conclusion','Epilogue','Editorial','RAW','ORIGINAL','AI'
   ]);
 
   // --- STATE ---
   let entries = [];
   let currentIndex = -1;
   let currentFilter = 'all';
+  let voiceMode = 'both';   // 'both' | 'raw' | 'ai'
+  let stackedView = false;  // desktop side-by-side by default
   let searchQuery = '';
   let searchResults = [];
   let isSearching = false;
@@ -824,14 +939,14 @@
 
   function escapeHtml(str) {
     return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  // Load saved AI key
+  function countWords(txt) {
+    return (txt || '').trim().split(/\s+/).filter(Boolean).length;
+  }
+
   if (localStorage.getItem('rw_ai_key')) apiKeyInput.value = localStorage.getItem('rw_ai_key');
   apiKeyInput.addEventListener('input', (e) => localStorage.setItem('rw_ai_key', e.target.value.trim()));
 
@@ -844,15 +959,36 @@
     syncCityBtn.textContent = 'Syncing…';
     await loadAndParseContent();
     syncCityBtn.textContent = 'Synced ✓';
-    setTimeout(() => {
-      syncCityBtn.textContent = 'Sync City';
-      syncCityBtn.disabled = false;
-    }, 1200);
+    setTimeout(() => { syncCityBtn.textContent = 'Sync City'; syncCityBtn.disabled = false; }, 1200);
   });
 
+  // Side-by-side vs Stacked toggle
   colToggle.addEventListener('click', () => {
-    const isSingle = contentDiv.classList.toggle('single-col');
-    colToggle.textContent = isSingle ? '2-Col' : '1-Col';
+    stackedView = !stackedView;
+    contentDiv.classList.toggle('single-col', stackedView);
+    colToggle.textContent = stackedView ? 'Side-by-Side' : 'Stacked';
+    if (currentIndex >= 0) showEntry(currentIndex, false);
+  });
+
+  // Voice Switcher (BOTH / RAW ONLY / AI ONLY)
+  document.querySelectorAll('.voice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.voice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      voiceMode = btn.dataset.voice;
+      rebuildFuse();
+      renderLedgerAndSpecs('rw');
+      if (searchBox.value.trim()) {
+        performSearch(searchBox.value);
+      } else {
+        const pool = getFilteredEntries();
+        const stillHere = pool.find(x => x.id === currentIndex);
+        if (stillHere) showEntry(stillHere.id, false);
+        else if (pool.length) showEntry(pool[0].id, false);
+        else showEmptyState(`:: NO ENTRIES IN [${voiceMode.toUpperCase()}] / [${currentFilter.toUpperCase()}] ::`);
+        buildDateIndex();
+      }
+    });
   });
 
   function setTextVisibility(show) {
@@ -860,241 +996,292 @@
     readerMain.style.display = textVisible ? 'block' : 'none';
     researchPlate.style.display = (!textVisible && entries.length) ? 'block' : 'none';
     textToggle.textContent = textVisible ? 'Hide text' : 'Show text';
-    researchLabel.textContent = textVisible
-      ? 'research view · manuscript visible'
-      : 'research view · full text hidden';
-    if (textVisible && contentDiv.innerHTML.trim()) {
-      contentDiv.style.display = 'block';
-    }
+    researchLabel.textContent = textVisible ? 'research view · visible' : 'research view · hidden';
+    if (textVisible && contentDiv.innerHTML.trim()) contentDiv.style.display = 'block';
   }
 
   textToggle.addEventListener('click', () => setTextVisibility(!textVisible));
   plateShowBtn.addEventListener('click', () => setTextVisibility(true));
 
-  // Scroll Progress Bar
   window.addEventListener('scroll', () => {
     const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
     const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     document.getElementById('readingProgress').style.width = (height > 0 ? (winScroll / height) * 100 : 0) + '%';
   }, { passive: true });
 
-  // --- CONTENT FETCHER (SUPPORTS DUAL-SPRITZ CITY PAGE) ---
-  async function fetchCityManuscript() {
+  // --- MAP RAW HEADINGS IN red-white.txt TO CLEAN PAIRING KEYS ---
+  const WORD_NUM = {
+    one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7',
+    eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', thirteen: '13',
+    fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18',
+    nineteen: '19', twenty: '20', thirty: '30', forty: '40', fifty: '50'
+  };
+
+  function toChapterKey(line, seenKeys) {
+    const s = line.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (/second\s+draft/.test(s)) return '1b';
+    if (/two\s+and\s+a\s+half/.test(s)) return '2.5';
+    if (/twenty\s*ish/.test(s)) return '20ish';
+    if (/twenty\s*three\s*v\s*2/.test(s)) return '23v2';
+    if (/23\s*v\s*3/.test(s)) return '23v3';
+    if (/thirty\s*three/.test(s)) return seenKeys.has('33-early') ? '33' : '33-early';
+
+    const mNum = s.match(/chapter\s*(\d+(?:\.\d+)?)/);
+    if (mNum) return mNum[1];
+
+    const cleaned = s.replace(/^chapter\s*/, '').replace(/\s+/g, '');
+    const pairs = [
+      ['twentyone','21'],['twentytwo','22'],['twentythree','23'],['twentyfour','24'],
+      ['twentyfive','25'],['twentysix','26'],['twentyseven','27'],['twentyeight','28'],
+      ['twentynine','29'],['thirtyone','31'],['thirtytwo','32'],['thirtysix','36']
+    ];
+    for (const [w, n] of pairs) if (cleaned.startsWith(w)) return n;
+    for (const [w, n] of Object.entries(WORD_NUM)) if (cleaned === w) return n;
+    return cleaned.slice(0, 12);
+  }
+
+  function parseRawChapters(raw) {
+    const text = raw.replace(/\r\n/g, '\n').trim();
+    const RAW_SPLIT_RE = /(?=^chapter\s*(?:one(?:\s+second\s+draft\s+-apolitical-)?|two(?:\s+and\s+a\s+half)?|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty(?:\s*ish|\s*one|\s*two|\s*three(?:\s*v[23])?|\s*four|\s*five|\s*six|\s*seven|\s*eight|\s*nine)?|thirty(?:\s*one|\s*two|\s*three|\s*six)?|forty|fifty|\d+(?:\.\d+)?(?:\s+v[23])?)\s*$)/gim;
+    const parts = text.split(RAW_SPLIT_RE).map(p => p.trim()).filter(Boolean);
+    const seenKeys = new Set();
+    const chapters = [];
+
+    for (const part of parts) {
+      const firstLine = (part.split('\n').find(l => l.trim()) || '').trim();
+      if (!/^chapter/i.test(firstLine)) continue; // skips lone "Red White" cover line
+      const key = toChapterKey(firstLine, seenKeys);
+      seenKeys.add(key);
+      chapters.push({
+        key,
+        title: firstLine.replace(/\s+/g, ' '),
+        rawText: part
+      });
+    }
+    return chapters;
+  }
+
+  async function fetchFrontmatterFromCity() {
+    const out = [];
     try {
       const res = await fetch(CITY_URL, { cache: 'no-store' });
-      if (!res.ok) return null;
+      if (!res.ok) return out;
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
-
-      const chunks = [];
-      const fmPreface = doc.querySelector('#frontmatter-preface');
-      const fmPrelude = doc.querySelector('#frontmatter-prelude');
-      const miniTa = doc.querySelector('#mini_spritz_words');
-      const mainTa = doc.querySelector('#spritz_words');
-
-      if (fmPreface && fmPreface.textContent.trim()) chunks.push(fmPreface.textContent.trim());
-      if (fmPrelude && fmPrelude.textContent.trim()) chunks.push(fmPrelude.textContent.trim());
-      if (!chunks.length && miniTa && miniTa.textContent.trim()) chunks.push(miniTa.textContent.trim());
-      if (mainTa && mainTa.textContent.trim()) chunks.push(mainTa.textContent.trim());
-
-      if (chunks.length) return chunks.join('\n\n');
-
-      const any = doc.querySelector('textarea');
-      if (any && any.textContent.trim().length > 200) return any.textContent.trim();
+      const pref = doc.querySelector('#frontmatter-preface')?.textContent.trim();
+      const prel = doc.querySelector('#frontmatter-prelude')?.textContent.trim();
+      if (pref) out.push({ date: 'Straight Preface', rawText: pref, aiText: '', aiLabel: '', tags: ['frontmatter'] });
+      if (prel) out.push({ date: 'Jack & Jill Prelude', rawText: prel, aiText: '', aiLabel: '', tags: ['frontmatter'] });
     } catch (_) { /* ignore */ }
-    return null;
+    return out;
   }
 
-  async function fetchLocalFile(filename) {
+  async function fetchText(url) {
     try {
-      const localUrl = `${LOCAL_PATH}${filename}`.replace(/\/\//g, '/');
-      const res = await fetch(localUrl);
-      if (res.ok) return await res.text();
-    } catch (_) { /* ignore */ }
-    return null;
+      const res = await fetch(url);
+      return res.ok ? await res.text() : null;
+    } catch (_) { return null; }
   }
 
-  function parseManuscript(raw) {
-    if (!raw || !raw.trim()) return [];
-    const text = raw.replace(/\r\n/g, '\n').trim();
+  function activeTextFor(e) {
+    if (voiceMode === 'raw') return e.rawText || '';
+    if (voiceMode === 'ai')  return e.aiText || '';
+    return [e.rawText, e.aiText].filter(Boolean).join('\n\n');
+  }
 
-    // Splits on Markdown H1s (# Heading / #straight / #jack&jill)
-    // AND standalone raw chapter headings ("chapter two", "chapter two and a half", "chapterthirtythree", "CHAPTER four")
-    const splitRegex = /(?=^(?:#(?:\s+\S|(?:straight|jack&jill)\b).+|chapter\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[\w\s\u2013\u2014:.-]{0,55})\s*$)/gim;
+  function matchesVoice(e) {
+    if (voiceMode === 'raw') return Boolean(e.rawText && e.rawText.trim());
+    if (voiceMode === 'ai')  return Boolean(e.aiText && e.aiText.trim());
+    return true;
+  }
 
-    let parts = text.split(splitRegex).map(p => p.trim()).filter(Boolean);
-    if (!parts.length) parts = [text];
-
-    return parts.map((content, i) => {
-      let title = `Section ${i + 1}`;
-      const firstLine = content.split('\n').find(l => l.trim());
-      if (firstLine) {
-        const m = firstLine.match(/^#(?!#)\s*(.+)/);
-        if (m) title = m[1].trim();
-        else if (firstLine.length < 80) title = firstLine.trim();
-      }
-      return { id: i, date: title, content, tags: [] };
+  function getFilteredEntries() {
+    return entries.filter(e => {
+      if (!matchesVoice(e)) return false;
+      if (currentFilter === 'all') return true;
+      return e.tags.includes(currentFilter);
     });
-  }
-
-  function detectTags(entry) {
-    entry.tags = [];
-    const headerZone = entry.content.slice(0, 360);
-    const isAiExpansion =
-      /\b(?:ai[- ]expanded|ai[- ]edit|ai[- ]rewrite|expanded version)\b/i.test(headerZone) ||
-      TAG_RULES.annotations.title.test(entry.date) ||
-      TAG_RULES.annotations.bracket.test(entry.content);
-
-    for (const tag in TAG_RULES) {
-      if (tag === 'annotations') continue;
-      if (tag === 'chapters' && isAiExpansion) continue; // Keep AI expansions cleanly under AI EDITS
-      const rule = TAG_RULES[tag];
-      if (
-        rule.title.test(entry.date) ||
-        rule.bracket.test(entry.content) ||
-        (rule.header && rule.header.test(headerZone))
-      ) {
-        entry.tags.push(tag);
-      }
-    }
-    if (isAiExpansion) entry.tags.unshift('annotations');
-    if (!entry.tags.length && /\/IR\s*[–-]\s*Initial Reality/i.test(entry.content)) {
-      entry.tags.push('chapters');
-    }
   }
 
   function renderLedgerAndSpecs(source) {
     const listEl = document.getElementById('problemList');
-    let totalWords = 0;
+    const pool = getFilteredEntries();
+    let totalRaw = 0, totalAi = 0;
 
-    listEl.innerHTML = entries.map((e, i) => {
-      const words = e.content.trim().split(/\s+/).filter(Boolean).length;
-      totalWords += words;
+    listEl.innerHTML = pool.map((e, i) => {
+      const rw = countWords(e.rawText);
+      const aw = countWords(e.aiText);
+      totalRaw += rw;
+      totalAi += aw;
       const primaryTag = e.tags[0] ? (TAG_LABELS[e.tags[0]] || e.tags[0].toUpperCase()) : 'ENTRY';
+      const voiceMeta = voiceMode === 'raw'
+        ? `RAW <b>${rw.toLocaleString()}w</b>`
+        : voiceMode === 'ai'
+          ? `AI <b>${aw.toLocaleString()}w</b>`
+          : `${rw ? `RAW <b>${rw.toLocaleString()}</b>` : ''}${rw && aw ? ' · ' : ''}${aw ? `AI <b>${aw.toLocaleString()}</b>` : ''}`;
       return `
         <div class="ledger-row" data-entry-id="${e.id}">
           <span class="num">${String(i + 1).padStart(3, '0')}</span>
           <span>${escapeHtml(e.date)}</span>
-          <span class="meta">${escapeHtml(primaryTag)} · <b>${words.toLocaleString()} WORDS</b></span>
+          <span class="meta">${escapeHtml(primaryTag)} · ${voiceMeta}</span>
         </div>`;
     }).join('');
 
     listEl.querySelectorAll('.ledger-row').forEach(row => {
       row.addEventListener('click', () => {
-        const id = parseInt(row.dataset.entryId, 10);
-        showEntry(id, false);
+        showEntry(parseInt(row.dataset.entryId, 10), false);
         setTextVisibility(true);
         document.getElementById('reader').scrollIntoView({ behavior: 'smooth' });
       });
     });
 
+    const total = totalRaw + totalAi;
     document.getElementById('ledgerTotal').textContent =
-      `Source: ${source === 'city' ? 'wordstar.nexus/city' : 'local .md fallback'} · ${entries.length} entries · ${totalWords.toLocaleString()} words`;
-    document.getElementById('specSource').textContent =
-      `Source: ${source === 'city' ? 'wordstar.nexus/city (live)' : 'Local .md fallback'}`;
-    document.getElementById('specEntries').textContent = `Entries Parsed: ${entries.length}`;
-    document.getElementById('specWords').textContent = `Total Word Count: ${totalWords.toLocaleString()}`;
+      `Source: ghostm68/99/RW · Mode: ${voiceMode.toUpperCase()} · ${pool.length} entries · RAW ${totalRaw.toLocaleString()}w + AI ${totalAi.toLocaleString()}w`;
+    document.getElementById('specSource').textContent = 'Source: ghostm68/99/main/RW + city frontmatter';
+    document.getElementById('specEntries').textContent = `Entries Visible: ${pool.length} / ${entries.length}`;
+    document.getElementById('specWords').textContent = `Total Words: ${total.toLocaleString()} (Raw ${totalRaw.toLocaleString()} · AI ${totalAi.toLocaleString()})`;
   }
 
   async function loadAndParseContent() {
     loadingDiv.style.display = 'block';
     contentDiv.style.display = 'none';
     researchPlate.style.display = 'none';
-    loadingDiv.innerHTML = '<span class="mark"></span> fetching from city…';
+    loadingDiv.innerHTML = '<span class="mark"></span> loading red-white.txt + AI layer from ghostm68/99/RW…';
 
     try {
-      let raw = await fetchCityManuscript();
-      let source = 'city';
+      const [frontmatter, rawNovelText, aiResults] = await Promise.all([
+        fetchFrontmatterFromCity(),
+        fetchText(RW_BASE + RAW_FILE),
+        Promise.allSettled(AI_LAYER_MANIFEST.map(async (item) => {
+          const txt = await fetchText(RW_BASE + item.file);
+          return { ...item, text: txt ? txt.trim() : null };
+        }))
+      ]);
 
-      if (!raw) {
-        loadingDiv.innerHTML = '<span class="mark"></span> city unavailable — trying local files…';
-        const localParts = [];
-        for (const filename of CONTENT_FILES) {
-          const t = await fetchLocalFile(filename);
-          if (t) localParts.push(t);
-        }
-        if (localParts.length) {
-          raw = localParts.join('\n\n');
-          source = 'local';
+      const pairMap = new Map();   // pairKey -> array of AI items
+      const afterMap = new Map();  // afterKey -> array of AI items
+
+      for (const res of aiResults) {
+        if (res.status !== 'fulfilled' || !res.value.text) continue;
+        const it = res.value;
+        if (it.pairKey) {
+          if (!pairMap.has(it.pairKey)) pairMap.set(it.pairKey, []);
+          pairMap.get(it.pairKey).push(it);
+        } else if (it.afterKey) {
+          if (!afterMap.has(it.afterKey)) afterMap.set(it.afterKey, []);
+          afterMap.get(it.afterKey).push(it);
         }
       }
 
-      if (!raw) {
-        loadingDiv.innerHTML = `
-          <div style="color:var(--red-soft); font-size:13px; max-width:600px; margin:0 auto; text-align:left; border:1px solid var(--red-border); background:#111; padding:20px;">
-            <p style="font-weight:bold; margin-bottom:8px;"><span class="mark"></span> no manuscript found</p>
-            <p style="color:#aaa; margin-bottom:10px;">Could not load content from <code>${escapeHtml(CITY_URL)}</code> and no local markdown files were present.</p>
-            <p style="color:#777; font-size:12px;">Add chapter text to the city page’s spritz textarea, or place .md files next to this reader.</p>
-          </div>`;
+      const built = [];
+      let id = 0;
+
+      for (const fm of frontmatter) {
+        built.push({ id: id++, ...fm, key: `fm-${id}` });
+      }
+
+      if (rawNovelText) {
+        const rawChapters = parseRawChapters(rawNovelText);
+        for (const ch of rawChapters) {
+          const paired = pairMap.get(ch.key) || [];
+          const aiText = paired.map(p => `### ${p.label} (\`${p.file}\`)\n\n${p.text}`).join('\n\n---\n\n');
+          const tags = ['chapters'];
+          if (paired.length) tags.push('annotations');
+
+          built.push({
+            id: id++,
+            key: ch.key,
+            date: ch.title,
+            rawText: ch.rawText,
+            aiText,
+            aiLabel: paired.length ? paired.map(p => p.file).join(', ') : '',
+            tags
+          });
+
+          const afters = afterMap.get(ch.key) || [];
+          for (const a of afters) {
+            built.push({
+              id: id++,
+              key: `after-${a.file}`,
+              date: a.label,
+              rawText: '',
+              aiText: a.text,
+              aiLabel: a.file,
+              tags: [a.tag]
+            });
+          }
+        }
+      } else {
+        // Fallback if red-white.txt wasn't reachable yet: still show all loaded AI files
+        for (const res of aiResults) {
+          if (res.status !== 'fulfilled' || !res.value.text) continue;
+          const a = res.value;
+          built.push({
+            id: id++,
+            key: a.file,
+            date: a.label,
+            rawText: '',
+            aiText: a.text,
+            aiLabel: a.file,
+            tags: [a.tag]
+          });
+        }
+      }
+
+      if (!built.length) {
+        loadingDiv.innerHTML = `<div style="color:var(--red-soft); border:1px solid var(--red-border); background:#111; padding:20px; max-width:600px; margin:0 auto;">
+          Could not fetch files from <code>${escapeHtml(RW_BASE)}</code>. Confirm the filenames are uploaded in <code>ghostm68/99/main/RW/</code>.
+        </div>`;
         return;
       }
 
-      const parsed = parseManuscript(raw);
-      if (!parsed.length) {
-        loadingDiv.innerHTML = '<p style="color:var(--red-soft);">Manuscript loaded but no sections could be parsed.</p>';
-        return;
-      }
-
-      entries = parsed;
-      entries.forEach(detectTags);
-
+      entries = built;
       loadingDiv.style.display = 'none';
       contentDiv.style.display = 'block';
       setTextVisibility(textVisible);
-      renderLedgerAndSpecs(source);
+      renderLedgerAndSpecs('rw');
       rebuildFuse();
 
       const pool = getFilteredEntries();
       if (pool.length) showEntry(pool[0].id, false);
-      else showEntry(entries[0].id, false);
       buildDateIndex();
     } catch (err) {
-      loadingDiv.innerHTML = `<p style="color:var(--red-soft);">Error loading content: ${escapeHtml(err.message)}</p>`;
+      loadingDiv.innerHTML = `<p style="color:var(--red-soft);">Error: ${escapeHtml(err.message)}</p>`;
     }
-  }
-
-  function getFilteredEntries() {
-    if (currentFilter === 'all') return entries;
-    return entries.filter(e => e.tags.includes(currentFilter));
   }
 
   function rebuildFuse() {
     if (!entries.length || typeof Fuse === 'undefined') return;
-    fuse = new Fuse(getFilteredEntries(), {
-      keys: [{ name: 'date', weight: 0.3 }, { name: 'content', weight: 0.7 }],
+    const pool = getFilteredEntries().map(e => ({ ...e, _search: activeTextFor(e) }));
+    fuse = new Fuse(pool, {
+      keys: [{ name: 'date', weight: 0.3 }, { name: '_search', weight: 0.7 }],
       threshold: 0.4,
       ignoreLocation: true,
       minMatchCharLength: 2
     });
   }
 
-  // --- SAFE DOM-ONLY HIT HIGHLIGHTING ---
   function highlightElementText(rootEl, query) {
     if (!query.trim()) return;
     const parsed = parseSearchQuery(query);
     const terms = Array.from(new Set(parsed.orGroups.flat())).filter(Boolean);
     if (!terms.length) return;
-
     terms.sort((a, b) => b.length - a.length);
-    const pattern = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    const regex = new RegExp(pattern, 'gi');
-
+    const regex = new RegExp(terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
     const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
     const textNodes = [];
     let node;
     while ((node = walker.nextNode())) {
       if (node.nodeValue && node.nodeValue.trim()) textNodes.push(node);
     }
-
     textNodes.forEach(textNode => {
       const val = textNode.nodeValue;
       regex.lastIndex = 0;
       if (!regex.test(val)) return;
-
       regex.lastIndex = 0;
       const frag = document.createDocumentFragment();
-      let lastIdx = 0;
-      let m;
+      let lastIdx = 0, m;
       while ((m = regex.exec(val)) !== null) {
         if (m[0].length === 0) { regex.lastIndex++; continue; }
         if (m.index > lastIdx) frag.appendChild(document.createTextNode(val.slice(lastIdx, m.index)));
@@ -1109,14 +1296,18 @@
     });
   }
 
+  function formatRawHtml(rawText) {
+    const lines = rawText.split('\n');
+    const first = lines[0]?.trim() || '';
+    const body = (lines.length > 1 && /^chapter/i.test(first)) ? lines.slice(1).join('\n').trim() : rawText;
+    return body.split(/\n{2,}/).map(p => `<p>${escapeHtml(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+  }
+
   function showEmptyState(message) {
     contentDiv.innerHTML = `<div style="text-align:center; padding:3rem 0; color:#777;">${escapeHtml(message)}</div>`;
     entryInfo.innerHTML = `<div style="color:var(--red-soft);">0 entries in current view</div>`;
-    prevBtn.disabled = true;
-    nextBtn.disabled = true;
-    matchEls = [];
-    matchIndex = 0;
-    updateMatchUI();
+    prevBtn.disabled = true; nextBtn.disabled = true;
+    matchEls = []; matchIndex = 0; updateMatchUI();
   }
 
   function showEntry(entryId, shouldScroll = true) {
@@ -1124,54 +1315,73 @@
     if (!e) return;
     currentIndex = e.id;
 
-    // Strip redundant leading title line (# or raw chapter line) so it isn't duplicated under entryInfo
-    const lines = e.content.split('\n');
-    const firstTrim = lines[0]?.trim() || '';
-    const isTitleLine = /^#(?!#)/.test(firstTrim) || firstTrim.toLowerCase() === e.date.toLowerCase();
-    const bodyMd = (lines.length > 1 && isTitleLine)
-      ? lines.slice(1).join('\n').trim()
-      : e.content;
+    const showRaw = (voiceMode === 'both' || voiceMode === 'raw') && Boolean(e.rawText);
+    const showAi  = (voiceMode === 'both' || voiceMode === 'ai')  && Boolean(e.aiText);
 
-    contentDiv.innerHTML = marked.parse(bodyMd);
+    const gridColsClass = (showRaw && showAi && !stackedView) ? 'dual-grid' : 'dual-grid single-voice';
+    contentDiv.classList.add('dual-active');
+
+    let panesHtml = '';
+    if (showRaw) {
+      panesHtml += `
+        <div class="voice-pane voice-raw">
+          <div class="voice-badge">RAW // ORIGINAL TEXT (${countWords(e.rawText).toLocaleString()}w)</div>
+          ${formatRawHtml(e.rawText)}
+        </div>`;
+    } else if (voiceMode === 'both') {
+      panesHtml += `
+        <div class="voice-pane voice-raw">
+          <div class="voice-badge">RAW // NONE</div>
+          <div class="voice-empty">Standalone AI addition — no raw red-white.txt counterpart.</div>
+        </div>`;
+    }
+
+    if (showAi) {
+      panesHtml += `
+        <div class="voice-pane voice-ai">
+          <div class="voice-badge">AI // 2025 LAYER (${escapeHtml(e.aiLabel || 'AI')} · ${countWords(e.aiText).toLocaleString()}w)</div>
+          ${marked.parse(e.aiText)}
+        </div>`;
+    } else if (voiceMode === 'both') {
+      panesHtml += `
+        <div class="voice-pane voice-ai">
+          <div class="voice-badge">AI // NONE</div>
+          <div class="voice-empty">Uncut raw chapter only — no separate AI rewrite attached.</div>
+        </div>`;
+    }
+
+    contentDiv.innerHTML = `<div class="${gridColsClass}">${panesHtml}</div>`;
     if (isSearching && searchQuery) highlightElementText(contentDiv, searchQuery);
 
     const pool = isSearching ? searchResults : getFilteredEntries();
     const currentPos = pool.findIndex(x => x.id === entryId);
-    const wordCount = e.content.trim().split(/\s+/).filter(Boolean).length;
-
     const tagsHtml = e.tags.map(t =>
       `<span style="padding:2px 7px; border:1px solid ${t === currentFilter ? 'var(--red)' : '#333'}; color:${t === currentFilter ? 'var(--red-soft)' : '#888'}; font-size:10.5px;">${escapeHtml(TAG_LABELS[t] || t.toUpperCase())}</span>`
     ).join(' ');
 
     entryInfo.innerHTML = `
       <div>
-        <div style="font-size:11px; color:var(--red); letter-spacing:0.14em; text-transform:uppercase; margin-bottom:4px;">R/W ARCHIVE</div>
+        <div style="font-size:11px; color:var(--red); letter-spacing:0.14em; text-transform:uppercase; margin-bottom:4px;">R/W ARCHIVE · ${voiceMode.toUpperCase()}</div>
         <div style="font-family:var(--serif); font-size:clamp(22px, 3vw, 34px); color:#fff;">${escapeHtml(e.date)}</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#999;">
         <span>${isSearching ? `Match ${currentPos + 1} of ${searchResults.length}` : `Entry ${currentPos + 1} of ${pool.length}`}</span>
         <span>·</span>
-        <span>${wordCount.toLocaleString()} words</span>
+        <span>Raw ${countWords(e.rawText).toLocaleString()}w / AI ${countWords(e.aiText).toLocaleString()}w</span>
         ${tagsHtml}
       </div>
     `;
 
     prevBtn.disabled = currentPos <= 0;
     nextBtn.disabled = currentPos >= pool.length - 1;
-
-    if (shouldScroll) {
-      document.getElementById('reader').scrollIntoView({ behavior: 'smooth' });
-    }
+    if (shouldScroll) document.getElementById('reader').scrollIntoView({ behavior: 'smooth' });
 
     matchEls = Array.from(contentDiv.querySelectorAll('.highlight'));
     matchIndex = pendingMatchTarget === 'last' && matchEls.length > 0 ? matchEls.length - 1 : 0;
     pendingMatchTarget = 'first';
     updateMatchUI();
-    if (matchEls.length && textVisible) {
-      requestAnimationFrame(() => scrollToMatch(matchIndex));
-    } else if (matchEls.length) {
-      matchEls[matchIndex]?.classList.add('active-hit');
-    }
+    if (matchEls.length && textVisible) requestAnimationFrame(() => scrollToMatch(matchIndex));
+    else if (matchEls.length) matchEls[matchIndex]?.classList.add('active-hit');
   }
 
   function updateMatchUI() {
@@ -1216,23 +1426,16 @@
     }
   }
 
-  // --- SEARCH ---
   function parseSearchQuery(raw) {
     const q = raw.trim();
     const tokens = [];
     const re = /(-?"[^"]+"|-?\S+)/g;
     let m;
     while ((m = re.exec(q)) !== null) tokens.push(m[1]);
-
-    const not = [];
-    const orGroups = [[]];
-
+    const not = [], orGroups = [[]];
     for (const tok of tokens) {
       const upper = tok.toUpperCase();
-      if (upper === 'OR') {
-        if (orGroups[orGroups.length - 1].length > 0) orGroups.push([]);
-        continue;
-      }
+      if (upper === 'OR') { if (orGroups[orGroups.length - 1].length > 0) orGroups.push([]); continue; }
       if (upper === 'AND') continue;
       if (tok.startsWith('-') && tok.length > 1) {
         let val = tok.slice(1);
@@ -1248,10 +1451,10 @@
   }
 
   function matchesExact(entry, terms) {
-    const text = (entry.content + '\n' + entry.date).toLowerCase();
+    const text = (activeTextFor(entry) + '\n' + entry.date).toLowerCase();
     if (terms.not.some(x => x && text.includes(x))) return false;
     if (terms.orGroups.length === 0) return true;
-    return terms.orGroups.some(andGroup => andGroup.every(x => text.includes(x)));
+    return terms.orGroups.some(g => g.every(x => text.includes(x)));
   }
 
   function performSearch(query) {
@@ -1261,16 +1464,11 @@
     pendingMatchTarget = 'first';
 
     if (!searchQuery) {
-      isSearching = false;
-      searchResults = [];
-      matchEls = [];
-      matchIndex = 0;
-      updateMatchUI();
-      searchStats.textContent = '';
-      buildDateIndex();
+      isSearching = false; searchResults = []; matchEls = []; matchIndex = 0;
+      updateMatchUI(); searchStats.textContent = ''; buildDateIndex();
       const pool = getFilteredEntries();
       if (pool.length) showEntry(pool[0].id, false);
-      else showEmptyState(`:: NO ENTRIES MATCHING FILTER [${currentFilter.toUpperCase()}] ::`);
+      else showEmptyState(`:: NO ENTRIES MATCHING [${voiceMode.toUpperCase()}] / [${currentFilter.toUpperCase()}] ::`);
       return;
     }
 
@@ -1278,8 +1476,7 @@
     const pool = getFilteredEntries();
     if (searchMode === 'fuzzy') {
       if (!fuse) rebuildFuse();
-      const results = fuse ? fuse.search(searchQuery) : [];
-      searchResults = results.map(r => r.item);
+      searchResults = (fuse ? fuse.search(searchQuery) : []).map(r => r.item);
     } else {
       const terms = parseSearchQuery(searchQuery);
       searchResults = pool.filter(e => matchesExact(e, terms));
@@ -1287,9 +1484,8 @@
 
     searchStats.textContent = `${searchResults.length} hits`;
     buildDateIndex();
-
-    if (searchResults.length > 0) showEntry(searchResults[0].id, false);
-    else showEmptyState(`:: NO MATCHES FOUND FOR "${searchQuery}" ::`);
+    if (searchResults.length) showEntry(searchResults[0].id, false);
+    else showEmptyState(`:: NO MATCHES FOR "${searchQuery}" ::`);
   }
 
   function buildDateIndex() {
@@ -1302,20 +1498,17 @@
     pool.forEach(e => {
       const div = document.createElement('div');
       div.style.cssText = `padding:8px 10px; border-bottom:1px solid #1f1f1f; cursor:pointer; font-size:12px; ${e.id === currentIndex ? 'background:#181818; border-left:3px solid var(--red);' : ''}`;
-      const snippet = e.content.replace(/^.*\n?/, '').replace(/<[^>]*>/g, '').substring(0, 75).replace(/\n/g, ' ') + '...';
-      const badge = e.tags[0] ? (TAG_LABELS[e.tags[0]] || e.tags[0].toUpperCase()) : 'ENTRY';
+      const badge = e.tags.map(t => TAG_LABELS[t] || t.toUpperCase()).join(' · ');
+      const snippet = activeTextFor(e).substring(0, 75).replace(/\n/g, ' ') + '…';
       div.innerHTML = `
-        <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:3px; gap:8px;">
           <strong style="color:#eee;">${escapeHtml(e.date)}</strong>
-          <span style="font-size:10.5px; color:var(--red-soft); text-transform:uppercase;">${escapeHtml(badge)}</span>
+          <span style="font-size:10px; color:var(--red-soft); text-transform:uppercase;">${escapeHtml(badge)}</span>
         </div>
-        <div style="color:#777; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(snippet)}</div>
-      `;
+        <div style="color:#777; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(snippet)}</div>`;
       div.addEventListener('click', () => {
-        pendingMatchTarget = 'first';
-        showEntry(e.id, false);
-        dateNav.style.display = 'none';
-        isIndexVisible = false;
+        pendingMatchTarget = 'first'; showEntry(e.id, false);
+        dateNav.style.display = 'none'; isIndexVisible = false;
       });
       dateNav.appendChild(div);
     });
@@ -1330,25 +1523,21 @@
   }
 
   function showRandomEntry() {
-    if (!entries.length) return;
     const pool = isSearching ? searchResults : getFilteredEntries();
     if (!pool.length) return;
     let rand;
     do { rand = Math.floor(Math.random() * pool.length); }
     while (pool[rand].id === currentIndex && pool.length > 1);
-    pendingMatchTarget = 'first';
-    showEntry(pool[rand].id, false);
+    pendingMatchTarget = 'first'; showEntry(pool[rand].id, false);
   }
 
   // --- ANALYTICS MODALS ---
   function showAnalyticsModal(title, text) {
     document.querySelector('.analytics-modal')?.remove();
     document.querySelector('.analytics-overlay')?.remove();
-
     const overlay = document.createElement('div');
     overlay.className = 'analytics-overlay';
     overlay.onclick = () => { overlay.remove(); modal.remove(); };
-
     const modal = document.createElement('div');
     modal.className = 'analytics-modal';
     modal.innerHTML = `
@@ -1356,78 +1545,71 @@
         <h3 style="font-size:14px; font-weight:bold; text-transform:uppercase; letter-spacing:0.08em;">📊 ${escapeHtml(title)}</h3>
         <button onclick="this.closest('.analytics-modal').remove(); document.querySelector('.analytics-overlay')?.remove();">CLOSE</button>
       </div>
-      <div style="font-size:13px; white-space:pre-wrap; max-height:60vh; overflow-y:auto; line-height:1.7;">${escapeHtml(text)}</div>
-    `;
+      <div style="font-size:13px; white-space:pre-wrap; max-height:60vh; overflow-y:auto; line-height:1.7;">${escapeHtml(text)}</div>`;
     document.body.appendChild(overlay);
     document.body.appendChild(modal);
   }
 
   document.getElementById('anaWordsBtn').addEventListener('click', () => {
-    if (!entries.length) return;
-    let totalWords = 0;
-    let longest = { title: '', words: 0 };
-    let shortest = { title: '', words: Infinity };
-    entries.forEach(e => {
-      const words = e.content.trim().split(/\s+/).filter(Boolean).length;
-      totalWords += words;
-      if (words > longest.words) longest = { title: e.date, words };
-      if (words < shortest.words) shortest = { title: e.date, words };
+    const pool = getFilteredEntries();
+    if (!pool.length) return;
+    let totalRaw = 0, totalAi = 0, longest = { t: '', w: 0 }, shortest = { t: '', w: Infinity };
+    pool.forEach(e => {
+      const rw = countWords(e.rawText), aw = countWords(e.aiText);
+      const w = countWords(activeTextFor(e));
+      totalRaw += rw; totalAi += aw;
+      if (w > longest.w) longest = { t: e.date, w };
+      if (w < shortest.w) shortest = { t: e.date, w };
     });
-    const avg = Math.round(totalWords / entries.length);
-    showAnalyticsModal('WORD COUNT ANALYSIS',
-      `TOTAL ENTRIES: ${entries.length}\nTOTAL WORDS: ${totalWords.toLocaleString()}\nAVERAGE / ENTRY: ${avg.toLocaleString()}\n\nLONGEST: "${longest.title}" (${longest.words.toLocaleString()} words)\nSHORTEST: "${shortest.title}" (${shortest.words.toLocaleString()} words)`
+    showAnalyticsModal(`WORD COUNT (${voiceMode.toUpperCase()})`,
+      `VISIBLE ENTRIES: ${pool.length}\nRAW WORDS: ${totalRaw.toLocaleString()}\nAI WORDS: ${totalAi.toLocaleString()}\nCOMBINED: ${(totalRaw + totalAi).toLocaleString()}\n\nLONGEST: "${longest.t}" (${longest.w.toLocaleString()}w)\nSHORTEST: "${shortest.t}" (${shortest.w.toLocaleString()}w)`
     );
   });
 
   document.getElementById('anaCharsBtn').addEventListener('click', () => {
-    if (!entries.length) return;
+    const pool = getFilteredEntries();
+    if (!pool.length) return;
     const counts = new Map();
     const midSentence = new Set();
-
-    entries.forEach(e => {
-      const body = e.content.replace(/^#.*$/gm, '');
+    pool.forEach(e => {
+      const body = activeTextFor(e).replace(/^#.*$/gm, '');
       const regex = /([^\n.!?“”"\u2014]?\s*)(\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b)/g;
       let m;
       while ((m = regex.exec(body)) !== null) {
-        const prev = m[1];
         const name = m[2].trim();
         if (name.length <= 2 || ENTITY_STOPWORDS.has(name)) continue;
-        const firstWord = name.split(' ')[0];
-        if (ENTITY_STOPWORDS.has(firstWord) && name.includes(' ')) continue;
-
+        if (ENTITY_STOPWORDS.has(name.split(' ')[0]) && name.includes(' ')) continue;
         counts.set(name, (counts.get(name) || 0) + 1);
-        if (prev && /[,;:a-z0-9]/.test(prev)) midSentence.add(name);
+        if (m[1] && /[,;:a-z0-9]/.test(m[1])) midSentence.add(name);
       }
     });
-
     const top = Array.from(counts.entries())
       .filter(([name, c]) => midSentence.has(name) || c >= 2 || name.includes(' '))
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 22);
-
-    showAnalyticsModal('ENTITY & CHARACTER SCAN',
-      top.map(([k, v], i) => `${i + 1}. ${k}: ${v} mention${v === 1 ? '' : 's'}`).join('\n') || 'None found.'
-    );
+      .sort((a, b) => b[1] - a[1]).slice(0, 22);
+    showAnalyticsModal(`ENTITY SCAN (${voiceMode.toUpperCase()})`,
+      top.map(([k, v], i) => `${i + 1}. ${k}: ${v} mention${v === 1 ? '' : 's'}`).join('\n') || 'None found.');
   });
 
   document.getElementById('anaRepsBtn').addEventListener('click', () => {
-    if (!entries.length) return;
-    const words = entries.map(e => e.content.toLowerCase()).join(' ').replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 3);
+    const pool = getFilteredEntries();
+    if (!pool.length) return;
+    const words = pool.map(e => activeTextFor(e).toLowerCase()).join(' ').replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 3);
     const counts = new Map();
     for (let i = 0; i <= words.length - 3; i++) {
-      const phrase = words.slice(i, i + 3).join(' ');
-      counts.set(phrase, (counts.get(phrase) || 0) + 1);
+      const p = words.slice(i, i + 3).join(' ');
+      counts.set(p, (counts.get(p) || 0) + 1);
     }
     const top = Array.from(counts.entries()).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 15);
-    showAnalyticsModal('3-WORD REPETITIONS', top.map(([p, c], i) => `${i + 1}. "${p}": ${c}x`).join('\n') || 'No recurrent phrases found.');
+    showAnalyticsModal(`3-WORD REPETITIONS (${voiceMode.toUpperCase()})`,
+      top.map(([p, c], i) => `${i + 1}. "${p}": ${c}x`).join('\n') || 'No recurrent phrases found.');
   });
 
   document.getElementById('anaTimeBtn').addEventListener('click', () => {
-    if (!entries.length) return;
-    const list = entries.map((e, i) => {
-      const tags = e.tags.map(t => TAG_LABELS[t] || t.toUpperCase()).join('/') || 'ENTRY';
-      const w = e.content.trim().split(/\s+/).filter(Boolean).length;
-      return `${i + 1}. [${tags}] ${e.date} (${w.toLocaleString()} words)`;
+    const pool = getFilteredEntries();
+    if (!pool.length) return;
+    const list = pool.map((e, i) => {
+      const tags = e.tags.map(t => TAG_LABELS[t] || t.toUpperCase()).join('/');
+      return `${i + 1}. [${tags}] ${e.date} (R:${countWords(e.rawText)} / AI:${countWords(e.aiText)})`;
     }).join('\n');
     showAnalyticsModal('TIMELINE & MANIFEST', list);
   });
@@ -1436,81 +1618,50 @@
   askAiBtn.addEventListener('click', async () => {
     const apiKey = apiKeyInput.value.trim();
     const prompt = aiInput.value.trim();
+    if (!apiKey) { aiResponseDiv.innerHTML = '<span style="color:var(--red-soft);">❌ Please enter an API key.</span>'; apiKeyInput.focus(); return; }
+    if (!prompt) { aiResponseDiv.innerHTML = '<span style="color:var(--red-soft);">❌ Please enter a prompt.</span>'; return; }
 
-    if (!apiKey) {
-      aiResponseDiv.innerHTML = '<span style="color:var(--red-soft);">❌ Please enter an API key.</span>';
-      apiKeyInput.focus();
-      return;
-    }
-    if (!prompt) {
-      aiResponseDiv.innerHTML = '<span style="color:var(--red-soft);">❌ Please enter a prompt.</span>';
-      return;
-    }
-
-    askAiBtn.disabled = true;
-    askAiBtn.textContent = 'TRANSMITTING...';
-    aiSubStatus.textContent = 'Connecting...';
+    askAiBtn.disabled = true; askAiBtn.textContent = 'TRANSMITTING...'; aiSubStatus.textContent = 'Connecting...';
     aiResponseDiv.innerHTML = '<span style="color:var(--red-soft);">manifesting response from archive...</span>';
-
     try {
       let contextText = '';
       if (aiContext === 'current' && entries.length) {
         const cur = entries.find(x => x.id === currentIndex);
-        if (cur) contextText = `CURRENT ENTRY (${cur.date}):\n${cur.content.substring(0, 28000)}\n\n---\n\n`;
+        if (cur) contextText = `CURRENT ENTRY (${cur.date} · VOICE=${voiceMode}):\n${activeTextFor(cur).substring(0, 28000)}\n\n---\n\n`;
       } else if (aiContext === 'all' && entries.length) {
-        const list = entries.map(e => `- ${e.date} (Tags: ${e.tags.map(t => TAG_LABELS[t] || t).join(', ') || 'ENTRY'})`).join('\n');
-        contextText = `ARCHIVE OUTLINE:\n${list}\n\n---\n\n`;
+        contextText = `ARCHIVE OUTLINE:\n${getFilteredEntries().map(e => `- ${e.date}`).join('\n')}\n\n---\n\n`;
       }
-
       const [provider, modelName] = modelSelect.value.split(':');
       let endpoint = '';
       const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` };
-
-      if (provider === 'nvidia') {
-        endpoint = 'https://lively-limitless.inkrealm.workers.dev/?url=' + encodeURIComponent('https://integrate.api.nvidia.com/v1/chat/completions');
-      } else if (provider === 'openrouter') {
-        endpoint = 'https://openrouter.ai/api/v1/chat/completions';
-        headers['HTTP-Referer'] = window.location.href;
-        headers['X-Title'] = 'RW-Reader';
-      } else {
-        endpoint = 'https://api.openai.com/v1/chat/completions';
-      }
+      if (provider === 'nvidia') endpoint = 'https://lively-limitless.inkrealm.workers.dev/?url=' + encodeURIComponent('https://integrate.api.nvidia.com/v1/chat/completions');
+      else if (provider === 'openrouter') { endpoint = 'https://openrouter.ai/api/v1/chat/completions'; headers['HTTP-Referer'] = window.location.href; headers['X-Title'] = 'RW-Reader'; }
+      else endpoint = 'https://api.openai.com/v1/chat/completions';
 
       const res = await fetch(endpoint, {
-        method: 'POST',
-        headers,
+        method: 'POST', headers,
         body: JSON.stringify({
           model: modelName,
           messages: [
             { role: 'system', content: 'You are an analytical literary assistant. Respond with clear, direct insights.' },
             { role: 'user', content: contextText + prompt }
           ],
-          temperature: 0.6,
-          max_tokens: 1800
+          temperature: 0.6, max_tokens: 1800
         })
       });
-
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`API Status ${res.status}: ${text}`);
-      }
-
+      if (!res.ok) throw new Error(`API Status ${res.status}: ${await res.text()}`);
       const data = await res.json();
       const rawReply = data.choices?.[0]?.message?.content || '(No response text returned.)';
-      const formatted = escapeHtml(rawReply)
+      aiResponseDiv.innerHTML = escapeHtml(rawReply)
         .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--red-soft)">$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/\n/g, '<br>');
-      aiResponseDiv.innerHTML = formatted;
       aiSubStatus.textContent = 'Transmission complete.';
     } catch (err) {
       aiResponseDiv.innerHTML = `<span style="color:var(--red-soft);">❌ TRANSMISSION FAILED:\n${escapeHtml(err.message)}</span>`;
       aiSubStatus.textContent = 'Error occurred.';
-    } finally {
-      askAiBtn.disabled = false;
-      askAiBtn.textContent = 'TRANSMIT →';
-    }
+    } finally { askAiBtn.disabled = false; askAiBtn.textContent = 'TRANSMIT →'; }
   });
 
   // --- EVENT LISTENERS ---
@@ -1522,8 +1673,7 @@
   [exactBtn, fuzzyBtn].forEach(btn => {
     btn.addEventListener('click', () => {
       [exactBtn, fuzzyBtn].forEach(b => b.classList.remove('mode-active'));
-      btn.classList.add('mode-active');
-      searchMode = btn.dataset.mode;
+      btn.classList.add('mode-active'); searchMode = btn.dataset.mode;
       if (searchBox.value.trim()) performSearch(searchBox.value);
     });
   });
@@ -1537,15 +1687,8 @@
   prevBtn.addEventListener('click', () => { pendingMatchTarget = 'first'; navigateEntries('prev'); });
   nextBtn.addEventListener('click', () => { pendingMatchTarget = 'first'; navigateEntries('next'); });
   randomBtn.addEventListener('click', showRandomEntry);
-  jumpStartBtn.addEventListener('click', () => {
-    const pool = isSearching ? searchResults : getFilteredEntries();
-    if (pool.length) { pendingMatchTarget = 'first'; showEntry(pool[0].id, false); }
-  });
-  jumpEndBtn.addEventListener('click', () => {
-    const pool = isSearching ? searchResults : getFilteredEntries();
-    if (pool.length) { pendingMatchTarget = 'first'; showEntry(pool[pool.length - 1].id, false); }
-  });
-
+  jumpStartBtn.addEventListener('click', () => { const p = isSearching ? searchResults : getFilteredEntries(); if (p.length) { pendingMatchTarget = 'first'; showEntry(p[0].id, false); } });
+  jumpEndBtn.addEventListener('click', () => { const p = isSearching ? searchResults : getFilteredEntries(); if (p.length) { pendingMatchTarget = 'first'; showEntry(p[p.length - 1].id, false); } });
   prevMatchBtn.addEventListener('click', () => navigateMatch('prev'));
   nextMatchBtn.addEventListener('click', () => navigateMatch('next'));
 
@@ -1555,21 +1698,15 @@
     e.target.classList.add('filter-active');
     currentFilter = e.target.dataset.filter;
     rebuildFuse();
-
-    if (searchBox.value.trim()) {
-      performSearch(searchBox.value);
-    } else {
-      isSearching = false;
-      searchResults = [];
-      matchEls = [];
-      matchIndex = 0;
-      searchStats.textContent = '';
-      searchBox.classList.remove('search-active');
-      updateMatchUI();
-      buildDateIndex();
+    renderLedgerAndSpecs('rw');
+    if (searchBox.value.trim()) performSearch(searchBox.value);
+    else {
+      isSearching = false; searchResults = []; matchEls = []; matchIndex = 0;
+      searchStats.textContent = ''; searchBox.classList.remove('search-active');
+      updateMatchUI(); buildDateIndex();
       const filtered = getFilteredEntries();
       if (filtered.length) showEntry(filtered[0].id, false);
-      else showEmptyState(`:: NO ENTRIES MATCHING FILTER [${currentFilter.toUpperCase()}] ::`);
+      else showEmptyState(`:: NO ENTRIES MATCHING [${voiceMode.toUpperCase()}] / [${currentFilter.toUpperCase()}] ::`);
     }
   });
 
@@ -1578,17 +1715,15 @@
     document.querySelectorAll('.context-btn').forEach(b => b.classList.remove('filter-active'));
     e.target.classList.add('filter-active');
     aiContext = e.target.dataset.context;
-    const desc = {
-      current: 'Target: Current Entry (Sends content up to 28k chars)',
-      all: 'Target: Archive Outline (Titles and double-dance tags)',
+    contextInfo.textContent = {
+      current: 'Target: Current Entry (active voice, up to 28k chars)',
+      all: 'Target: Archive Outline (visible entries)',
       none: 'Target: Standalone query without context'
-    };
-    contextInfo.textContent = desc[aiContext];
+    }[aiContext];
   });
 
   document.addEventListener('keydown', (e) => {
-    if (!e || !e.key) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return; // Never hijack Ctrl+P, Cmd+R, etc.
+    if (!e || !e.key || e.ctrlKey || e.metaKey || e.altKey) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
       if (e.key === 'Escape') document.activeElement.blur();
       return;
@@ -1603,11 +1738,9 @@
     else if (e.key === 'Escape') {
       document.querySelector('.analytics-modal')?.remove();
       document.querySelector('.analytics-overlay')?.remove();
-      dateNav.style.display = 'none';
-      searchGuide.style.display = 'none';
-      isIndexVisible = false;
+      dateNav.style.display = 'none'; searchGuide.style.display = 'none'; isIndexVisible = false;
     }
-  });
+  }); 
 
   // --- KINETIC TYPOGRAPHY (MARQUEE, SCRAMBLE, IDLE-SLEEP SWIRL) ---
   const mq = document.getElementById('marquee');
